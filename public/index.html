@@ -93,7 +93,6 @@
       <button class="icon-btn" onclick="openAddContact()" title="Новый чат">➕</button>
     </div>
   </header>
-
   <div id="tab-chats" class="tab active">
     <div style="padding:8px 12px; background:#05261e;">
       <input type="text" id="chat-search" style="margin:0; padding:9px 12px;" placeholder="🔍 Поиск чатов и контактов..." oninput="renderContacts()" />
@@ -397,7 +396,6 @@ function updateUserUI() {
   const cat = bp.catalog || [];
   document.getElementById('biz-catalog-list').innerHTML = cat.map(c => `<div style="padding:5px 0;">📌 <strong>${c.title}</strong> — <span style="color:var(--gold);">${c.price}</span></div>`).join('');
 }
-
 function askAkademiAI() {
   const city = document.getElementById('edu-city').value.trim() || 'İstanbul';
   const school = document.getElementById('edu-school').value.trim() || 'Üniversite';
