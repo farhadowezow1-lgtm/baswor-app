@@ -1,195 +1,277 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#05261e" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>BASWOR • Zümrüt</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    :root {
-      --emerald-dark: #041c16;
-      --emerald-main: #08382c;
-      --gold: #d4af37;
-      --gold-soft: rgba(212, 175, 55, 0.25);
-      --text-main: #f2f7f5;
-      --text-muted: #9ec2b7;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--emerald-dark); color: var(--text-main); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-
+    :root { --bg: #041c16; --card: #08382c; --gold: #d4af37; --line: rgba(212,175,55,0.28); --txt: #f2f7f5; --mut: #9ec2b7; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--txt); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
     .turkish-bg {
       background-color: #041d17;
-      background-image: radial-gradient(circle at 20% 20%, rgba(15, 92, 72, 0.35) 0%, transparent 50%),
-                        radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.12) 0%, transparent 50%),
-                        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://w3.org d='M30 5 L35 25 L55 30 L35 35 L30 55 L25 35 L5 30 L25 25 Z' fill='none' stroke='%23d4af37' stroke-opacity='0.08' stroke-width='1'/%3E%3Ccircle cx='30' cy='30' r='6' fill='none' stroke='%2318a582' stroke-opacity='0.12'/%3E%3C/svg%3E");
+      background-image: radial-gradient(circle at 20% 20%, rgba(15,92,72,0.35), transparent 50%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://w3.org d='M30 5 L35 25 L55 30 L35 35 L30 55 L25 35 L5 30 L25 25 Z' fill='none' stroke='%23d4af37' stroke-opacity='0.09'/%3E%3C/svg%3E");
     }
-
-    .vip-bosphorus-bg { background: linear-gradient(160deg, #031526 0%, #093b47 50%, #06261e 100%); }
-
-    #auth-screen {
-      flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center;
-    }
-    .top-selectors {
-      display: flex; gap: 8px; margin-bottom: 16px; justify-content: center;
-    }
-    .mini-select {
-      padding: 6px 16px; border-radius: 20px; border: 1px solid var(--gold-soft);
-      background: rgba(8, 56, 44, 0.9); color: var(--gold); font-size: 13px; font-weight: 700; outline: none; width: auto; margin: 0;
-    }
-
-    .logo-badge {
-      width: 78px; height: 78px; border-radius: 24px;
-      background: linear-gradient(135deg, #0e634d, #04221a);
-      border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center;
-      font-size: 36px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 14px;
-    }
-    h1 { font-size: 26px; letter-spacing: 1px; color: var(--gold); }
-    .subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 12px; }
-
-    .trial-badge {
-      display: inline-block; padding: 6px 16px; border-radius: 20px;
-      background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.08));
-      border: 1px solid var(--gold); color: var(--gold); font-size: 12px; font-weight: 700;
-      margin-bottom: 18px; letter-spacing: 0.3px;
-    }
-
-    .card {
-      width: 100%; max-width: 400px; background: rgba(8, 56, 44, 0.88);
-      border: 1px solid var(--gold-soft); border-radius: 20px; padding: 20px; backdrop-filter: blur(10px);
-    }
-    input, select {
-      width: 100%; padding: 13px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 12px; outline: none;
-    }
-    input:focus, select:focus { border-color: var(--gold); }
-    .btn {
-      width: 100%; padding: 13px; border-radius: 12px; border: none; font-weight: 700; font-size: 14px; cursor: pointer;
-      background: linear-gradient(135deg, #d4af37, #b58e22); color: #041c16; transition: 0.2s;
-    }
-    .btn-secondary {
-      background: rgba(255,255,255,0.08); color: var(--text-main); border: 1px solid rgba(255,255,255,0.15); margin-top: 10px;
-    }
-
+    .vip-bg { background: linear-gradient(160deg, #031526, #093b47, #06261e); }
+    #auth-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+    .mini-select { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--gold); font-weight: 700; margin-bottom: 14px; outline: none; }
+    .logo { width: 76px; height: 76px; border-radius: 22px; background: linear-gradient(135deg, #0e634d, #04221a); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 34px; margin-bottom: 12px; }
+    h1 { font-size: 25px; color: var(--gold); }
+    .sub { color: var(--mut); font-size: 13px; margin: 6px 0 12px; }
+    .trial { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--gold); background: rgba(212,175,55,0.15); color: var(--gold); font-size: 12px; font-weight: 700; margin-bottom: 16px; }
+    .card { width: 100%; max-width: 390px; background: rgba(8,56,44,0.92); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+    input, select { width: 100%; padding: 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 10px; outline: none; }
+    .btn { width: 100%; padding: 13px; border-radius: 11px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; background: linear-gradient(135deg, #d4af37, #b58e22); color: #041c16; }
+    .btn-sec { background: rgba(255,255,255,0.08); color: var(--txt); border: 1px solid rgba(255,255,255,0.15); margin-top: 8px; }
     #app-screen { display: none; flex-direction: column; height: 100dvh; }
-    header {
-      background: var(--emerald-main); padding: 12px 16px; border-bottom: 1px solid var(--gold-soft);
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; color: var(--gold); }
-    .vip-pill { font-size: 11px; padding: 3px 8px; border-radius: 20px; background: var(--gold); color: #041c16; font-weight: 800; }
-
-    .tab-content { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
-    .tab-content.active { display: flex; }
-
-    #messages-list { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-    .msg {
-      max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.4;
-      background: rgba(8, 56, 44, 0.92); border: 1px solid rgba(255,255,255,0.08); align-self: flex-start;
-    }
-    .msg.mine { background: linear-gradient(135deg, #0d5946, #083d30); border-color: var(--gold-soft); align-self: flex-end; }
-    .msg-author { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
-    .msg-time { font-size: 10px; color: var(--text-muted); text-align: right; margin-top: 4px; }
-    .sticker-box { font-size: 44px; text-align: center; padding: 4px; }
-    .sticker-caption { font-size: 12px; color: var(--gold); font-weight: 600; }
-
-    .sticker-drawer {
-      display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px;
-      background: #062b22; border-top: 1px solid var(--gold-soft);
-    }
-    .sticker-item {
-      background: rgba(255,255,255,0.05); border: 1px solid var(--gold-soft); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer;
-    }
-    .chat-input-bar {
-      display: flex; gap: 8px; padding: 10px; background: var(--emerald-main); border-top: 1px solid var(--gold-soft); align-items: center;
-    }
-    .chat-input-bar input { margin-bottom: 0; flex: 1; padding: 11px 14px; }
-    .icon-btn {
-      width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--gold-soft);
-      background: rgba(255,255,255,0.06); color: var(--gold); font-size: 18px; cursor: pointer;
-    }
-
-    .grid-services { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
-    .service-card {
-      background: rgba(8, 56, 44, 0.9); border: 1px solid var(--gold-soft); border-radius: 16px; padding: 15px; cursor: pointer;
-    }
-    .service-card h3 { font-size: 14px; color: var(--gold); margin: 8px 0 4px; }
-    .service-card p { font-size: 12px; color: var(--text-muted); }
-
-    nav { display: flex; background: #031712; border-top: 1px solid var(--gold-soft); padding: 8px 0; }
-    .nav-btn {
-      flex: 1; background: none; border: none; color: var(--text-muted); font-size: 11px;
-      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
-    }
+    header { background: var(--card); padding: 11px 15px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+    .vip-pill { font-size: 11px; padding: 3px 8px; border-radius: 14px; background: var(--gold); color: #041c16; font-weight: 800; }
+    .tab { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
+    .tab.active { display: flex; }
+    #messages-list { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+    .msg { max-width: 80%; padding: 10px 13px; border-radius: 15px; font-size: 14px; background: rgba(8,56,44,0.94); border: 1px solid rgba(255,255,255,0.08); align-self: flex-start; }
+    .msg.mine { background: #0d5946; border-color: var(--line); align-self: flex-end; }
+    .msg-author { font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 3px; }
+    .msg-time { font-size: 10px; color: var(--mut); text-align: right; margin-top: 3px; }
+    .sticker-drawer { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; background: #062b22; border-top: 1px solid var(--line); }
+    .sticker-item { background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; cursor: pointer; }
+    .bar { display: flex; gap: 8px; padding: 9px; background: var(--card); border-top: 1px solid var(--line); }
+    .bar input { margin: 0; flex: 1; }
+    .icon-btn { width: 42px; height: 42px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--gold); font-size: 18px; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
+    .s-card { background: rgba(8,56,44,0.92); border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; }
+    .s-card h3 { font-size: 14px; color: var(--gold); margin: 6px 0 4px; }
+    .s-card p { font-size: 11px; color: var(--mut); }
+    nav { display: flex; background: #031712; border-top: 1px solid var(--line); padding: 7px 0; }
+    .nav-btn { flex: 1; background: none; border: none; color: var(--mut); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     .nav-btn.active { color: var(--gold); font-weight: 700; }
-    .nav-btn span { font-size: 20px; }
-
-    #toast {
-      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
-      background: var(--gold); color: #041c16; padding: 10px 18px; border-radius: 20px;
-      font-weight: 700; font-size: 13px; display: none; z-index: 999; box-shadow: 0 5px 20px rgba(0,0,0,0.5);
-    }
+    #toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #041c16; padding: 9px 16px; border-radius: 18px; font-weight: 700; font-size: 13px; display: none; z-index: 99; }
   </style>
 </head>
 <body class="turkish-bg">
-
 <div id="toast"></div>
 
-<!-- ЭКРАН ВХОДА (Только язык + VIP 3 дня бесплатно) -->
 <div id="auth-screen">
-  <div class="top-selectors">
-    <select id="global-lang-select" class="mini-select" onchange="setLanguage(this.value)">
-      <option value="tr">🇹🇷 Türkçe</option>
-      <option value="ru">🇷🇺 Русский</option>
-      <option value="en">🇺🇸 English</option>
-      <option value="de">🇩🇪 Deutsch</option>
-      <option value="ar">🇸🇦 العربية</option>
-    </select>
-  </div>
-
-  <div class="logo-badge">💎</div>
+  <select id="lang-sel" class="mini-select" onchange="setLanguage(this.value)">
+    <option value="tr">🇹🇷 Türkçe</option>
+    <option value="ru">🇷🇺 Русский</option>
+    <option value="en">🇺🇸 English</option>
+  </select>
+  <div class="logo">💎</div>
   <h1>BASWOR ZÜMRÜT</h1>
-  <p class="subtitle" data-i18n="subtitle">Global Super Messenger & VIP Ecosystem</p>
-  <div class="trial-badge" data-i18n="vipFreeTrial">👑 VIP • 3 Gün Ücretsiz</div>
-
+  <p class="sub" data-i18n="sub">Global Super Messenger & VIP</p>
+  <div class="trial" data-i18n="trial">👑 VIP • 3 Gün Ücretsiz</div>
   <div class="card">
     <input type="text" id="login-name" data-i18n-ph="namePh" placeholder="Your Name" />
     <input type="email" id="login-email" data-i18n-ph="emailPh" placeholder="Your Email" />
     <button class="btn" onclick="loginWithEmail()" data-i18n="loginBtn">Continue with Email →</button>
-    <button class="btn btn-secondary" onclick="requestDesktopQR()" data-i18n="qrBtn">💻 Desktop Web Login (QR)</button>
-
-    <div id="qr-box" style="display:none; margin-top:15px; padding:12px; background:#041c16; border-radius:12px; border:1px dashed var(--gold);">
-      <p style="font-size:12px; color:var(--text-muted); margin-bottom:6px;" data-i18n="qrHint">Open BASWOR on your phone → Profile → Enter code:</p>
-      <div id="qr-code-text" style="font-size:22px; font-weight:800; color:var(--gold); letter-spacing:2px;">...</div>
+    <button class="btn btn-sec" onclick="requestDesktopQR()" data-i18n="qrBtn">💻 Desktop Web Login (QR)</button>
+    <div id="qr-box" style="display:none; margin-top:12px; padding:10px; background:#041c16; border-radius:10px; border:1px dashed var(--gold);">
+      <div id="qr-code-text" style="font-size:20px; font-weight:800; color:var(--gold);">...</div>
     </div>
   </div>
 </div>
 
-<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
 <div id="app-screen">
   <header>
-    <div class="brand">
+    <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:var(--gold);">
       <span>💎 BASWOR</span>
       <span id="user-badge" class="vip-pill" style="display:none;">VIP</span>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button class="icon-btn" onclick="showToast('📞 HD Voice Call (Global WebRTC)')">📞</button>
-      <button class="icon-btn" onclick="showToast('📹 HD Video Call (Global WebRTC)')">📹</button>
+    <div style="display:flex; gap:6px;">
+      <button class="icon-btn" onclick="showToast('📞 HD Voice Call')">📞</button>
+      <button class="icon-btn" onclick="showToast('📹 HD Video Call')">📹</button>
     </div>
   </header>
 
-  <!-- ВКЛАДКА 1: ЧАТЫ -->
-  <div id="tab-chats" class="tab-content active turkish-bg">
+  <div id="tab-chats" class="tab active turkish-bg">
     <div id="messages-list"></div>
     <div id="sticker-drawer" class="sticker-drawer"></div>
-    <div class="chat-input-bar">
+    <div class="bar">
       <button class="icon-btn" onclick="toggleStickers()">🎭</button>
       <input type="text" id="msg-input" data-i18n-ph="msgPh" placeholder="Message..." onkeypress="if(event.key==='Enter') sendText()" />
       <button class="icon-btn" style="background:var(--gold); color:#041c16;" onclick="sendText()">➤</button>
     </div>
   </div>
 
-  <!-- ВКЛАДКА 2: СЕРВИСЫ -->
-  <div id="tab-services" class="tab-content">
+  <div id="tab-services" class="tab">
+    <div class="grid">
+      <div class="s-card" onclick="showToast('🥙 Yemek: Hazırlanıyor → Hazır → Yolda → Teslim Edildi')"><div>🥙</div><h3 data-i18n="f1">Yemek & Sipariş</h3><p data-i18n="f1d">Canlı kurye takibi</p></div>
+      <div class="s-card" onclick="showToast('🚕 Taksi VIP: En yakın araç aranıyor')"><div>🚕</div><h3 data-i18n="f2">Taksi Çağır</h3><p data-i18n="f2d">Hızlı araç ve rota</p></div>
+      <div class="s-card" onclick="showToast('💇‍♀️ Güzellik Salonu Randevu')"><div>💇‍♀️</div><h3 data-i18n="f3">Güzellik Salonu</h3><p data-i18n="f3d">Online randevu</p></div>
+      <div class="s-card" onclick="showToast('🏘️ Mahalle & İlan')"><div>🏘️</div><h3 data-i18n="f4">Mahalle & İlan</h3><p data-i18n="f4d">Çevrenizdeki ilanlar</p></div>
+      <div class="s-card" onclick="showToast('🕌 Namaz & Döviz / Altın')"><div>🕌</div><h3 data-i18n="f5">Namaz & Döviz</h3><p data-i18n="f5d">USD, EUR, Altın</p></div>
+      <div class="s-card" onclick="showToast('💼 İşletme Pro AI Asistan')"><div>💼</div><h3 data-i18n="f6">İşletme Pro</h3><p data-i18n="f6d">AI otomatik yanıt</p></div>
+    </div>
+  </div>
+
+  <div id="tab-edu" class="tab" style="padding:14px;">
+    <div class="card" style="max-width:100%; margin-bottom:12px;">
+      <h3 style="color:var(--gold); margin-bottom:8px;" data-i18n="eduT">🎓 Akademi VIP (Lise & Üniversite)</h3>
+      <select><option>İstanbul</option><option>Ankara</option><option>İzmir</option></select>
+      <select><option>Anadolu Lisesi (9-12 / YKS)</option><option>Anadolu İmam Hatip Lisesi</option><option>Üniversite (Hazırlık / Lisans)</option></select>
+      <input type="text" data-i18n-ph="eduPh" placeholder="Bölüm / Sınıf" />
+      <button class="btn" onclick="openTutor()" data-i18n="eduB">AI Öğretmen Başlat</button>
+    </div>
+    <div class="card" style="max-width:100%;">
+      <h3 style="color:var(--gold); margin-bottom:8px;" data-i18n="docT">📄 Belge Asistanı (VIP)</h3>
+      <button class="btn btn-sec" onclick="openDocs()" data-i18n="docB">Belge / Dilekçe Oluştur</button>
+    </div>
+  </div>
+
+  <div id="tab-profile" class="tab" style="padding:14px;">
+    <div class="card" style="max-width:100%; margin-bottom:12px;">
+      <h3 id="profile-name" style="color:var(--gold);">Profil</h3>
+      <p id="profile-email" style="font-size:12px; color:var(--mut); margin-bottom:10px;"></p>
+<div style="background:rgba(212,175,55,0.12);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px;">
+        👑 <span data-i18n="vipPlan">VIP (3 Gün Ücretsiz):</span> <strong id="vip-price" style="color:var(--gold);">149 ₺ / ay</strong>
+      </div>
+      <button class="btn btn-sec" onclick="switchWallpaper()" data-i18n="wallB">🎨 Duvar Kağıdını Değiştir</button>
+    </div>
+    <div class="card" style="max-width:100%;margin-bottom:12px;">
+      <h4 style="color:var(--gold);margin-bottom:8px;" data-i18n="pcT">💻 Bilgisayarı Bağla (QR)</h4>
+      <input type="text" id="qr-input" placeholder="BASWOR-XXXXXX" />
+      <button class="btn" onclick="approveQR()" data-i18n="pcB">Onayla</button>
+    </div>
+    <div id="owner-panel" class="card" style="max-width:100%;display:none;border:2px solid var(--gold);">
+      <h4 style="color:var(--gold);margin-bottom:8px;">👑 Owner Super Admin</h4>
+      <input type="email" id="vip-target-email" placeholder="Email" />
+      <button class="btn" onclick="grantVip()">Ücretsiz VIP Ver / Kaldır</button>
+    </div>
+  </div>
+
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('chats',this)"><span>💬</span><b data-i18n="n1">Sohbet</b></button>
+    <button class="nav-btn" onclick="switchTab('services',this)"><span>🚀</span><b data-i18n="n2">Hizmetler</b></button>
+    <button class="nav-btn" onclick="switchTab('edu',this)"><span>🎓</span><b data-i18n="n3">Akademi</b></button>
+    <button class="nav-btn" onclick="switchTab('profile',this)"><span>👑</span><b data-i18n="n4">Profil</b></button>
+  </nav>
+</div>
+
+<script>
+const I18N = {
+  tr: { sub:"Türkiye ve Dünya İçin Süper Mesajlaşma & VIP", trial:"👑 VIP • 3 Gün Ücretsiz", namePh:"Adınız", emailPh:"E-posta adresiniz", loginBtn:"E-posta ile Giriş Yap →", qrBtn:"💻 Bilgisayardan Giriş (QR)", msgPh:"Mesaj yazın...", f1:"Yemek & Sipariş", f1d:"Canlı kurye takibi", f2:"Taksi Çağır", f2d:"Hızlı araç ve rota", f3:"Güzellik Salonu", f3d:"Online randevu", f4:"Mahalle & İlan", f4d:"Çevrenizdeki ilanlar", f5:"Namaz & Döviz", f5d:"USD, EUR, Altın", f6:"İşletme Pro", f6d:"AI otomatik yanıt", eduT:"🎓 Akademi VIP (Lise & Üniversite)", eduPh:"Sınıf / Bölüm", eduB:"AI Öğretmen Başlat", docT:"📄 Belge Asistanı (VIP)", docB:"Dilekçe / Belge Oluştur", vipPlan:"VIP (3 Gün Ücretsiz):", wallB:"🎨 Duvar Kağıdını Değiştir", pcT:"💻 Bilgisayarı Bağla (QR)", pcB:"Onayla", n1:"Sohbet", n2:"Hizmetler", n3:"Akademi", n4:"Profil" },
+  ru: { sub:"Международный Супер-Мессенджер и VIP", trial:"👑 VIP • 3 дня бесплатно", namePh:"Ваше имя", emailPh:"Ваш Email", loginBtn:"Войти по Email →", qrBtn:"💻 Вход на компьютере (QR)", msgPh:"Написать сообщение...", f1:"Еда и Доставка", f1d:"Живой трекер курьера", f2:"Вызов Такси", f2d:"Поиск машины и маршрут", f3:"Салоны красоты", f3d:"Онлайн-запись", f4:"Объявления рядом", f4d:"Соседи и аренда", f5:"Намаз и Валюта", f5d:"USD, EUR, Золото", f6:"Бизнес-Про", f6d:"ИИ-автоответчик", eduT:"🎓 Akademi VIP (Лицеи и ВУЗы)", eduPh:"Класс / Факультет", eduB:"Запустить ИИ-Репетитора", docT:"📄 Помощник по документам (VIP)", docB:"Создать документ", vipPlan:"VIP (3 дня бесплатно):", wallB:"🎨 Сменить обои", pcT:"💻 Подключить ПК (QR)", pcB:"Подтвердить", n1:"Чаты", n2:"Сервисы", n3:"Учёба", n4:"Профиль" },
+  en: { sub:"Global Super Messenger & VIP", trial:"👑 VIP • 3 Days Free", namePh:"Your Name", emailPh:"Your Email", loginBtn:"Continue with Email →", qrBtn:"💻 Desktop Login (QR)", msgPh:"Write a message...", f1:"Food & Delivery", f1d:"Live courier tracking", f2:"Taxi & Ride", f2d:"Fast ride & route", f3:"Beauty Salons", f3d:"Online booking", f4:"Local Market", f4d:"Nearby ads", f5:"Prayer & Currency", f5d:"USD, EUR, Gold", f6:"Business Pro", f6d:"AI auto-reply", eduT:"🎓 Akademi VIP (Schools & Uni)", eduPh:"Grade / Major", eduB:"Start AI Tutor", docT:"📄 Document Assistant (VIP)", docB:"Create Document", vipPlan:"VIP (3 Days Free):", wallB:"🎨 Change Wallpaper", pcT:"💻 Link Desktop (QR)", pcB:"Approve", n1:"Chats", n2:"Services", n3:"Academy", n4:"Profile" }
+};
+
+let currentLang = 'tr';
+function setLanguage(lang) {
+  if (!I18N[lang]) lang = 'en';
+  currentLang = lang;
+  localStorage.setItem('baswor_lang', lang);
+  document.getElementById('lang-sel').value = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (I18N[lang][el.dataset.i18n]) el.innerText = I18N[lang][el.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (I18N[lang][el.dataset.i18nPh]) el.placeholder = I18N[lang][el.dataset.i18nPh]; });
+}
+
+const socket = io();
+let currentUser = null, stickersList = [], altBg = false;
+
+window.onload = () => {
+  const savedLang = localStorage.getItem('baswor_lang');
+  const sys = (navigator.language || 'tr').toLowerCase();
+  setLanguage(savedLang || (sys.startsWith('ru') ? 'ru' : (sys.startsWith('en') ? 'en' : 'tr')));
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  document.getElementById('vip-price').innerText = (tz.includes('Istanbul') || sys.startsWith('tr')) ? '149 ₺ / ay' : (sys.startsWith('ru') ? '450 ₽ / мес' : '$4.99 / mo');
+  const e = localStorage.getItem('baswor_email'), n = localStorage.getItem('baswor_name');
+  if (e) socket.emit('login_email', { email: e, name: n });
+};
+
+function loginWithEmail() {
+  const email = document.getElementById('login-email').value.trim();
+  const name = document.getElementById('login-name').value.trim();
+  if (!email) return showToast('Email!');
+  localStorage.setItem('baswor_email', email);
+  localStorage.setItem('baswor_name', name);
+  socket.emit('login_email', { email, name });
+}
+
+function requestDesktopQR() { socket.emit('request_qr'); }
+socket.on('qr_generated', ({ qrToken }) => {
+  document.getElementById('qr-box').style.display = 'block';
+  document.getElementById('qr-code-text').innerText = qrToken;
+});
+socket.on('qr_authorized', ({ email, name }) => {
+  localStorage.setItem('baswor_email', email);
+  localStorage.setItem('baswor_name', name);
+  socket.emit('login_email', { email, name });
+});
+function approveQR() {
+  const qrToken = document.getElementById('qr-input').value;
+  if (qrToken) socket.emit('approve_qr', { qrToken });
+}
+
+socket.on('login_success', ({ user, stickers, history }) => {
+  currentUser = user; stickersList = stickers;
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  document.getElementById('profile-name').innerText = user.name;
+  document.getElementById('profile-email').innerText = user.email;
+  const badge = document.getElementById('user-badge');
+  if (user.isVip) { badge.style.display = 'inline-block'; badge.innerText = user.isOwner ? '👑 OWNER VIP' : '👑 VIP'; }
+  if (user.isOwner) document.getElementById('owner-panel').style.display = 'block';
+  document.getElementById('sticker-drawer').innerHTML = stickers.map(s => `<div class="sticker-item" onclick="sendSticker('${s.id}')"><div style="font-size:24px;">${s.emoji}</div><div style="font-size:10px;color:#d4af37;">${s.text.split('(')[0]}</div></div>`).join('');
+  const list = document.getElementById('messages-list'); list.innerHTML = '';
+  history.forEach(appendMessage);
+});
+
+function toggleStickers() {
+  const d = document.getElementById('sticker-drawer');
+  d.style.display = d.style.display === 'grid' ? 'none' : 'grid';
+}
+function sendText() {
+  const inp = document.getElementById('msg-input');
+  if (!inp.value.trim()) return;
+  socket.emit('send_message', { type: 'text', text: inp.value.trim() });
+  inp.value = '';
+}
+function sendSticker(id) {
+  const sticker = stickersList.find(s => s.id === id);
+  if (sticker) socket.emit('send_message', { type: 'sticker', sticker });
+  document.getElementById('sticker-drawer').style.display = 'none';
+}
+socket.on('new_message', appendMessage);
+socket.on('system_toast', showToast);
+
+function appendMessage(msg) {
+  const list = document.getElementById('messages-list');
+  const div = document.createElement('div');
+  div.className = 'msg' + (currentUser && msg.senderEmail === currentUser.email ? ' mine' : '');
+  const crown = msg.isOwner ? '👑 ' : (msg.isVip ? '💎 ' : '');
+  const body = (msg.type === 'sticker' && msg.sticker) ? `<div style="font-size:40px;text-align:center;">${msg.sticker.emoji}<div style="font-size:11px;color:#d4af37;">${msg.sticker.text}</div></div>` : `<div>${msg.text}</div>`;
+  div.innerHTML = `<div class="msg-author">${crown}${msg.senderName}</div>${body}<div class="msg-time">${msg.time}</div>`;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+}
+
+function grantVip() {
+  const targetEmail = document.getElementById('vip-target-email').value;
+  if (targetEmail) socket.emit('admin_toggle_vip', { targetEmail });
+  document.getElementById('vip-target-email').value = '';
+}
+function switchWallpaper() {
+  if (!currentUser || !currentUser.isVip) return showToast('👑 VIP Only!');
+  altBg = !altBg;
+  document.getElementById('tab-chats').className = altBg ? 'tab active vip-bg' : 'tab active turkish-bg';
+}
+function openTutor() { showToast(currentUser && currentUser.isVip ? '🎓 AI Tutor Ready!' : '👑 Akademi VIP (3 Days Free)'); }
+function openDocs() { showToast(currentUser && currentUser.isVip ? '📄 Document Assistant Ready!' : '👑 VIP Only!'); }
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function showToast(text) {
+  const t = document.getElementById('toast'); t.innerText = text; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2800);
+}
+</script>
+</body>
+</html>
+
+
