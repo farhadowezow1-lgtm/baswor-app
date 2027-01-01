@@ -11,7 +11,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
 const OWNER_EMAILS = ["ferhat@baswor.tr", "admin@baswor.com"];
-// В Render -> Environment добавь переменную GEMINI_API_KEY (бесплатно на https://google.com)
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 
 const users = new Map();
@@ -34,24 +33,21 @@ function getRoomId(a, b) {
   return [a.toLowerCase(), b.toLowerCase()].sort().join('__');
 }
 
-// Настоящий вызов ИИ (Google Gemini) для Akademi VIP и Документов
 async function askRealAI(systemPrompt, userPrompt) {
   if (!GEMINI_API_KEY) {
-    return "⚠️ Для живых ответов ИИ добавьте бесплатный ключ GEMINI_API_KEY в настройках Render (Environment Variables). Ключ можно взять за 1 минуту на сайте https://google.com.";
+    return "⚠️ Добавьте GEMINI_API_KEY в Render -> Environment Variables (ключ бесплатно на https://google.com).";
   }
   try {
     const url = `https://googleapis.com{GEMINI_API_KEY}`;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: systemPrompt + "\n\nЗапрос пользователя:\n" + userPrompt }] }]
-      })
+      body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt + "\n\n" + userPrompt }] }] })
     });
     const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Не удалось получить ответ от ИИ.";
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Нет ответа от ИИ.";
   } catch (e) {
-    return "Ошибка соединения с ИИ: " + e.message;
+    return "Ошибка ИИ: " + e.message;
   }
 }
 
@@ -99,7 +95,7 @@ io.on('connection', (socket) => {
       list.push({
         email: u.email, name: u.name, username: u.username, isVip: u.isVip, isOwner: u.isOwner,
         online: Boolean(u.socketId), bizProfile: u.bizProfile,
-        lastText: last ? (last.type === 'sticker' ? last.sticker.emoji + ' Стикер' : last.text) : 'Нажмите для чата',
+        lastText: last ? (last.type === 'sticker' ? last.sticker.emoji : last.text) : '...',
         lastTime: last ? last.time : ''
       });
     }
@@ -133,7 +129,7 @@ io.on('connection', (socket) => {
     const sender = users.get(socket.userEmail);
     if (!sender || !toEmail) return;
     const targetEmail = toEmail.trim().toLowerCase();
-    if (type === 'sticker' && !sender.isVip) return socket.emit('system_toast', '👑 Стикеры только в VIP!');
+    if (type === 'sticker' && !sender.isVip) return socket.emit('system_toast', '👑 VIP Only!');
 
     const room = getRoomId(sender.email, targetEmail);
     if (!privateChats.has(room)) privateChats.set(room, []);
@@ -159,20 +155,18 @@ io.on('connection', (socket) => {
     io.emit('contacts_refresh');
   });
 
-  // Реальный запрос к ИИ-Репетитору (Akademi VIP)
   socket.on('ask_akademi_ai', async ({ city, school, major, question }) => {
     const me = users.get(socket.userEmail);
-    if (!me || !me.isVip) return socket.emit('akademi_reply', { answer: '👑 Доступно только в VIP-канале!' });
-    const sys = `Ты персональный профессор и репетитор в Турции (Akademi VIP). Город ученика: ${city}. Учебное заведение: ${school}. Направление/курс: ${major}. Объясняй подробно, понятно, по шагам, помогай с программой, конспектами и проверкой экзаменов (YKS, Vize, Final). Отвечай на языке вопроса.`;
+    if (!me || !me.isVip) return socket.emit('akademi_reply', { answer: '👑 VIP Only!' });
+    const sys = `Ты профессор в Турции (Akademi VIP). Город: ${city}. Учебное заведение: ${school}. Направление: ${major}. Отвечай подробно на языке вопроса.`;
     const answer = await askRealAI(sys, question);
     socket.emit('akademi_reply', { answer });
   });
 
-  // Реальный генератор документов и Dilekçe (VIP)
   socket.on('ask_doc_ai', async ({ docType, details }) => {
     const me = users.get(socket.userEmail);
-    if (!me || !me.isVip) return socket.emit('doc_reply', { answer: '👑 Доступно только в VIP-канале!' });
-    const sys = `Ты опытный юрист и делопроизводитель в Турции. Составь официальный, юридически грамотный документ (${docType}) на турецком языке с переводом/пояснением на языке пользователя. Оставь понятные поля [Ad Soyad], [TCKN], [Adres], [Tarih] там, где нужно вписать личные данные.`;
+    if (!me || !me.isVip) return socket.emit('doc_reply', { answer: '👑 VIP Only!' });
+    const sys = `Ты юрист в Турции. Составь официальный документ (${docType}) на турецком языке с пояснением.`;
     const answer = await askRealAI(sys, details);
     socket.emit('doc_reply', { answer });
   });
@@ -190,7 +184,7 @@ io.on('connection', (socket) => {
     if (!me) return;
     me.bizProfile = { ...me.bizProfile, ...bizData };
     socket.emit('user_updated', me);
-    socket.emit('system_toast', '✅ Партнёрский договор подписан и сохранён!');
+    socket.emit('system_toast', '✅ OK!');
     io.emit('contacts_refresh');
   });
 
@@ -199,16 +193,8 @@ io.on('connection', (socket) => {
     if (!me || !title || !price) return;
     me.bizProfile.catalog.push({ id: 'item-' + Date.now(), title, price });
     socket.emit('user_updated', me);
-    socket.emit('system_toast', '✅ Добавлено в каталог!');
+    socket.emit('system_toast', '✅ OK!');
     io.emit('contacts_refresh');
-  });
-
-  socket.on('topup_ad_balance', ({ amount }) => {
-    const me = users.get(socket.userEmail);
-    if (!me) return;
-    me.bizProfile.adBalance = (me.bizProfile.adBalance || 0) + Number(amount || 0);
-    socket.emit('user_updated', me);
-    socket.emit('system_toast', `💳 Баланс пополнен на ${amount} ₺`);
   });
 
   socket.on('request_taxi_ride', ({ fromAddr, toAddr, coords }) => {
@@ -221,7 +207,6 @@ io.on('connection', (socket) => {
       status: 'Ищем водителя...', driverName: '', driverEmail: ''
     });
     io.emit('rides_updated', taxiRides);
-    socket.emit('system_toast', '🚕 Заказ отправлен водителям!');
   });
 
   socket.on('accept_taxi_ride', ({ rideId }) => {
@@ -243,4 +228,32 @@ io.on('connection', (socket) => {
       customer: me.name, vendor, item, price, konum: konum || '', status: 'Hazırlanıyor'
     });
     io.emit('orders_updated', foodOrders);
+  });
+
+  socket.on('update_order_status', ({ orderId, status }) => {
+    const o = foodOrders.find(x => x.id === orderId);
+    if (o) { o.status = status; io.emit('orders_updated', foodOrders); }
+  });
+
+  socket.on('post_mahalle_ad', ({ category, title, price, district }) => {
+    const me = users.get(socket.userEmail);
+    if (!me || !title) return;
+    mahalleAds.unshift({
+      id: 'AD-' + Date.now(), authorName: me.name, authorEmail: me.email,
+      category, title, price, district, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+    });
+    io.emit('ads_updated', mahalleAds);
+  });
+
+  socket.on('request_qr', () => {
+    const qrToken = 'BASWOR-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    qrSessions.set(qrToken, { desktopSocketId: socket.id });
+    socket.emit('qr_generated', { qrToken });
+  });
+
+  socket.on('approve_qr', ({ qrToken }) => {
+    const session = qrSessions.get(qrToken.trim().toUpperCase());
+    const phoneUser = users.get(socket.userEmail);
+    if (session && phoneUser) {
+      io.to(session.desktopSocketId).emit('qr_authorized', { email: phoneUser.email, name: phoneUser.name });
 
