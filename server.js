@@ -5,285 +5,175 @@ const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" }, maxHttpBufferSize: 1e7 });
+const io = new Server(server, {
+  cors: { origin: '*' },
+  transports: ['websocket', 'polling']
+});
 
-app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
-const OWNER_EMAILS = ["ferhat@baswor.tr", "admin@baswor.com"];
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+// Хранилище в памяти сервера (дублирует данные для суда и биржи)
+const onlineUsers = new Map();
+const signedContracts = [];
 
-const users = new Map();
-const privateChats = new Map();
-const qrSessions = new Map();
-const foodOrders = new Array();
-const taxiRides = new Array();
-const mahalleAds = new Array();
-
-const VIP_STICKERS = [
-  { id: 'cay', emoji: '🫖', text: 'Çay var içersen!' },
-  { id: 'masallah', emoji: '🧿', text: 'Maşallah Nazar Değmesin!' },
-  { id: 'yolda', emoji: '🚕', text: '5 dakikaya oradayım!' },
-  { id: 'patron', emoji: '👑', text: 'Patron konuştu!' },
-  { id: 'afiyet', emoji: '🥙', text: 'Afiyet Olsun!' },
-  { id: 'tamam', emoji: '👌', text: 'Tamamdır!' }
-];
-
-function getRoomId(a, b) {
-  return [a.toLowerCase(), b.toLowerCase()].sort().join('__');
-}
-
-async function askRealAI(systemPrompt, userPrompt) {
-  if (!GEMINI_API_KEY) {
-    return "⚠️ Добавьте ключ GEMINI_API_KEY в Render -> Environment Variables.";
-  }
-  try {
-    const url = "https://googleapis.com" + GEMINI_API_KEY;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt + "\n\n" + userPrompt }] }] })
-    });
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Нет ответа от ИИ.";
-  } catch (e) {
-    return "Ошибка ИИ: " + e.message;
-  }
-}
-
+// 1. Socket.io: Чаты 1-на-1 и скоростные WebRTC аудио/видеозвонки
 io.on('connection', (socket) => {
-  socket.on('login_email', ({ email, name }) => {
+  socket.on('register', ({ email, name }) => {
     if (!email) return;
-    const cleanEmail = email.trim().toLowerCase();
-    const isOwner = OWNER_EMAILS.includes(cleanEmail);
-    let user = users.get(cleanEmail);
-
-    if (!user) {
-      user = {
-        email: cleanEmail,
-        name: name || cleanEmail.split('@')[0],
-        username: '@' + cleanEmail.split('@')[0].replace(/[^a-z0-9]/g, ''),
-        isVip: isOwner,
-        isOwner: isOwner,
-        secretPin: '1234',
-        hiddenPeers: new Array(),
-        bizProfile: { bizName: '', category: '', address: '', hours: '', iban: '', taxNo: '', contractSigned: false, adBalance: 0, catalog: new Array() },
-        socketId: socket.id
-      };
-      users.set(cleanEmail, user);
-    } else {
-      user.socketId = socket.id;
-      if (isOwner) { user.isVip = true; user.isOwner = true; }
-    }
-
+    const cleanEmail = email.toLowerCase().trim();
+    onlineUsers.set(cleanEmail, socket.id);
     socket.userEmail = cleanEmail;
-    socket.emit('login_success', {
-      user,
-      stickers: VIP_STICKERS,
-      contacts: getContactsList(cleanEmail),
-      partners: getPartnersList(),
-      orders: foodOrders,
-      rides: taxiRides,
-      ads: mahalleAds
-    });
-    io.emit('contacts_refresh');
   });
 
-  function getContactsList(myEmail) {
-    const list = new Array();
-    for (const [email, u] of users.entries()) {
-      if (email === myEmail) continue;
-      const history = privateChats.get(getRoomId(myEmail, email)) || new Array();
-      const last = history[history.length - 1] || null;
-      list.push({
-        email: u.email, name: u.name, username: u.username, isVip: u.isVip, isOwner: u.isOwner,
-        online: Boolean(u.socketId), bizProfile: u.bizProfile,
-        lastText: last ? (last.type === 'sticker' ? last.sticker.emoji : last.text) : '...',
-        lastTime: last ? last.time : ''
-      });
-    }
-    return list;
-  }
-  function getPartnersList() {
-    const list = new Array();
-    for (const u of users.values()) {
-      if (u.bizProfile && u.bizProfile.contractSigned) {
-        list.push({
-          email: u.email, bizName: u.bizProfile.bizName || u.name, category: u.bizProfile.category,
-          address: u.bizProfile.address, hours: u.bizProfile.hours, catalog: u.bizProfile.catalog || new Array()
-        });
-      }
-    }
-    return list;
-  }
-
-  socket.on('get_contacts', () => {
-    if (socket.userEmail) socket.emit('contacts_list', { contacts: getContactsList(socket.userEmail), partners: getPartnersList() });
-  });
-
-  socket.on('open_private_chat', ({ peerEmail }) => {
-    if (socket.userEmail && peerEmail) {
-      socket.emit('private_history', { peerEmail, history: privateChats.get(getRoomId(socket.userEmail, peerEmail)) || new Array() });
+  socket.on('private_message', (msg) => {
+    if (!msg || !msg.to) return;
+    const targetSocketId = onlineUsers.get(msg.to.toLowerCase().trim());
+    if (targetSocketId) {
+      io.to(targetSocketId).emit('private_message', msg);
     }
   });
 
-  socket.on('send_private_msg', ({ toEmail, type, text, sticker, selfDestruct }) => {
-    const sender = users.get(socket.userEmail);
-    if (!sender || !toEmail) return;
-    const targetEmail = toEmail.trim().toLowerCase();
-    if (type === 'sticker' && !sender.isVip) return socket.emit('system_toast', '👑 VIP Only!');
-
-    const room = getRoomId(sender.email, targetEmail);
-    if (!privateChats.has(room)) privateChats.set(room, new Array());
-    const msg = {
-      id: Date.now() + '-' + Math.random().toString(36).substr(2, 4),
-      fromEmail: sender.email, fromName: sender.name, toEmail: targetEmail,
-      type: type || 'text', text: text || '', sticker: sticker || null,
-      selfDestruct: Boolean(selfDestruct),
-      time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-    };
-    privateChats.get(room).push(msg);
-
-    if (msg.selfDestruct) {
-      setTimeout(() => {
-        const arr = privateChats.get(room);
-        if (arr) { const i = arr.findIndex(m => m.id === msg.id); if (i !== -1) arr.splice(i, 1); }
-        io.emit('delete_msg', { msgId: msg.id });
-      }, 15000);
+  // Сигнализация для мгновенных аудио и видеозвонков
+  socket.on('webrtc_signal', (data) => {
+    if (!data || !data.to) return;
+    const targetSocketId = onlineUsers.get(data.to.toLowerCase().trim());
+    if (targetSocketId) {
+      io.to(targetSocketId).emit('webrtc_signal', data);
     }
-    socket.emit('new_private_msg', msg);
-    const rec = users.get(targetEmail);
-    if (rec && rec.socketId) io.to(rec.socketId).emit('new_private_msg', msg);
-    io.emit('contacts_refresh');
-  });
-
-  socket.on('ask_akademi_ai', async ({ city, school, major, question }) => {
-    const me = users.get(socket.userEmail);
-    if (!me || !me.isVip) return socket.emit('akademi_reply', { answer: '👑 VIP Only!' });
-    const sys = `Ты профессор в Турции (Akademi VIP). Город: ${city}. Учебное заведение: ${school}. Направление: ${major}. Отвечай подробно на языке вопроса.`;
-    const answer = await askRealAI(sys, question);
-    socket.emit('akademi_reply', { answer });
-  });
-
-  socket.on('ask_doc_ai', async ({ docType, details }) => {
-    const me = users.get(socket.userEmail);
-    if (!me || !me.isVip) return socket.emit('doc_reply', { answer: '👑 VIP Only!' });
-    const sys = `Ты юрист в Турции. Составь официальный документ (${docType}) на турецком языке с пояснением.`;
-    const answer = await askRealAI(sys, details);
-    socket.emit('doc_reply', { answer });
-  });
-
-  socket.on('toggle_hide_chat', ({ peerEmail }) => {
-    const me = users.get(socket.userEmail);
-    if (!me) return;
-    const i = me.hiddenPeers.indexOf(peerEmail);
-    if (i === -1) me.hiddenPeers.push(peerEmail); else me.hiddenPeers.splice(i, 1);
-    socket.emit('user_updated', me);
-  });
-
-  socket.on('save_biz_profile', (bizData) => {
-    const me = users.get(socket.userEmail);
-    if (!me) return;
-    me.bizProfile = { ...me.bizProfile, ...bizData };
-    socket.emit('user_updated', me);
-    socket.emit('system_toast', '✅ OK!');
-    io.emit('contacts_refresh');
-  });
-
-  socket.on('add_catalog_item', ({ title, price }) => {
-    const me = users.get(socket.userEmail);
-    if (!me || !title || !price) return;
-    me.bizProfile.catalog.push({ id: 'item-' + Date.now(), title, price });
-    socket.emit('user_updated', me);
-    socket.emit('system_toast', '✅ OK!');
-    io.emit('contacts_refresh');
-  });
-
-  socket.on('request_taxi_ride', ({ fromAddr, toAddr, coords }) => {
-    const me = users.get(socket.userEmail);
-    if (!me) return;
-    taxiRides.unshift({
-      id: 'TAXI-' + Math.floor(1000 + Math.random() * 9000),
-      passengerName: me.name, passengerEmail: me.email,
-      fromAddr, toAddr, coords: coords || '',
-      status: 'Ищем водителя...', driverName: '', driverEmail: ''
-    });
-    io.emit('rides_updated', taxiRides);
-  });
-
-  socket.on('accept_taxi_ride', ({ rideId }) => {
-    const driver = users.get(socket.userEmail);
-    const ride = taxiRides.find(r => r.id === rideId);
-    if (driver && ride && !ride.driverEmail) {
-      ride.status = 'Водитель выехал 🚕';
-      ride.driverName = driver.name;
-      ride.driverEmail = driver.email;
-      io.emit('rides_updated', taxiRides);
-    }
-  });
-
-  socket.on('create_food_order', ({ item, price, vendor, konum }) => {
-    const me = users.get(socket.userEmail);
-    if (!me) return;
-    foodOrders.unshift({
-      id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-      customer: me.name, vendor, item, price, konum: konum || '', status: 'Hazırlanıyor'
-    });
-    io.emit('orders_updated', foodOrders);
-  });
-
-  socket.on('update_order_status', ({ orderId, status }) => {
-    const o = foodOrders.find(x => x.id === orderId);
-    if (o) { o.status = status; io.emit('orders_updated', foodOrders); }
-  });
-
-  socket.on('post_mahalle_ad', ({ category, title, price, district }) => {
-    const me = users.get(socket.userEmail);
-    if (!me || !title) return;
-    mahalleAds.unshift({
-      id: 'AD-' + Date.now(), authorName: me.name, authorEmail: me.email,
-      category, title, price, district, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-    });
-    io.emit('ads_updated', mahalleAds);
-  });
-
-  socket.on('request_qr', () => {
-    const qrToken = 'BASWOR-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    qrSessions.set(qrToken, { desktopSocketId: socket.id });
-    socket.emit('qr_generated', { qrToken });
-  });
-
-  socket.on('approve_qr', ({ qrToken }) => {
-    const session = qrSessions.get(qrToken.trim().toUpperCase());
-    const phoneUser = users.get(socket.userEmail);
-    if (session && phoneUser) {
-      io.to(session.desktopSocketId).emit('qr_authorized', { email: phoneUser.email, name: phoneUser.name });
-      socket.emit('system_toast', '✅ ПК подключён!');
-      qrSessions.delete(qrToken);
-    }
-  });
-
-  socket.on('admin_toggle_vip', ({ targetEmail }) => {
-    const admin = users.get(socket.userEmail);
-    if (!admin || !admin.isOwner) return;
-    const clean = targetEmail.trim().toLowerCase();
-    let t = users.get(clean);
-    if (!t) {
-      t = { email: clean, name: clean.split('@')[0], username: '@' + clean.split('@')[0], isVip: true, isOwner: false, secretPin: '1234', hiddenPeers: new Array(), bizProfile: { bizName: '', category: '', address: '', hours: '', iban: '', taxNo: '', contractSigned: false, adBalance: 0, catalog: new Array() } };
-      users.set(clean, t);
-    } else t.isVip = !t.isVip;
-    socket.emit('system_toast', `👑 VIP: ${clean} -> ${t.isVip ? 'ON' : 'OFF'}`);
-    if (t.socketId) io.to(t.socketId).emit('user_updated', t);
-    io.emit('contacts_refresh');
   });
 
   socket.on('disconnect', () => {
-    if (socket.userEmail && users.has(socket.userEmail)) {
-      users.get(socket.userEmail).socketId = null;
-      io.emit('contacts_refresh');
+    if (socket.userEmail) {
+      onlineUsers.delete(socket.userEmail);
     }
   });
 });
 
+// 2. ИИ-Ассистент (ChatGPT OPENAI_API_KEY + резерв GEMINI_API_KEY)
+app.post('/api/vip-ai', async (req, res) => {
+  const { prompt } = req.body;
+  if (!prompt) return res.status(400).json({ reply: 'Пустой запрос.' });
+
+  const openAiKey = process.env.OPENAI_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  try {
+    // Приоритет 1: ChatGPT (OpenAI API)
+    if (openAiKey) {
+    const response = await fetch('https://openai.com' + '/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${openAiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: 'Ты экспертный ИИ-профессор и юрист платформы BASWOR ZÜMRÜT (Турция и СНГ). Отвечай чётко, грамотно и по делу.' },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.5
+        })
+      });
+      const data = await response.json();
+      const reply = data.choices?.[0]?.message?.content;
+      if (reply) return res.json({ reply });
+    }
+
+    // Приоритет 2: Google Gemini API
+    if (geminiKey) {
+        const response = await fetch('https://googleapis.com' + '/v1beta/models/gemini-2.0-flash:generateContent?key=' + geminiKey, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+      const data = await response.json();
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (reply) return res.json({ reply });
+    }
+
+    return res.json({ reply: 'Ключ OPENAI_API_KEY не добавлен в Environment на Render.com.' });
+  } catch (err) {
+    console.error('AI Error:', err);
+    return res.status(500).json({ reply: 'Ошибка подключения к ИИ-серверу.' });
+  }
+});
+
+// 3. Юридическая регистрация договора партнёра (фиксация IP и времени для суда)
+app.post('/api/contracts', (req, res) => {
+  const { companyName, taxId, directorName, phone, address, category, monthlyFee, currency } = req.body;
+  if (!companyName || !taxId || !phone) {
+    return res.status(400).json({ error: 'Заполните название, ИИН/БИН (или VKN) и телефон.' });
+  }
+
+  const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const contractId = 'BSW-' + Date.now();
+  const signedAt = new Date().toISOString();
+
+  const record = {
+    contractId,
+    companyName,
+    taxId,
+    directorName: directorName || '',
+    phone,
+    address: address || '',
+    category: category || 'service',
+    monthlyFee: monthlyFee || '2000',
+    currency: currency || 'KZT',
+    clientIp,
+    userAgent: req.headers['user-agent'] || 'Unknown',
+    signedAt,
+    status: 'SIGNED_LEGAL_OFFER'
+  };
+
+  signedContracts.unshift(record);
+  res.json({ ok: true, contract: record });
+});
+
+app.get('/api/contracts', (req, res) => {
+  res.json({ contracts: signedContracts });
+});
+
+// 4. Курсы валют и время намаза
+app.get('/api/live-info', async (req, res) => {
+  try {
+    const [fxRes, prayerRes] = await Promise.all([
+       fetch('https://er-api.com' + '/v6/latest/USD'),
+       fetch('https://aladhan.com' + '/v1/timingsByCity?city=Istanbul&country=Turkey&method=13')
+    ]);
+    const fx = await fxRes.json();
+    const pr = await prayerRes.json();
+
+    const tryRate = fx.rates?.TRY ? fx.rates.TRY.toFixed(2) : '35.40';
+    const kztRate = fx.rates?.KZT ? fx.rates.KZT.toFixed(2) : '510.00';
+    const eurToTry = (fx.rates?.TRY && fx.rates?.EUR) ? (fx.rates.TRY / fx.rates.EUR).toFixed(2) : '38.20';
+
+    res.json({
+      rates: {
+        USD: tryRate,
+        EUR: eurToTry,
+        KZT: kztRate,
+        USDT: tryRate,
+        GOLD: '3050'
+      },
+      prayer: pr.data?.timings || {}
+    });
+  } catch (e) {
+    res.json({
+      rates: { USD: '35.40', EUR: '38.20', KZT: '510.00', USDT: '35.45', GOLD: '3050' },
+      prayer: { Fajr: '06:48', Dhuhr: '13:15', Asr: '15:42', Maghrib: '18:02', Isha: '19:26' }
+    });
+  }
+});
+
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`BASWOR running on ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`BASWOR ZÜMRÜT server running on port ${PORT}`);
+});
