@@ -286,7 +286,6 @@
     </div>
   </div>
 </div>
-
 <div id="modal-qr-pc" class="sub-modal">
   <header><button class="icon-btn" onclick="closeModal('modal-qr-pc')">←</button><strong style="color:var(--gold);">QR PC</strong><div style="width:40px;"></div></header>
   <div style="padding:14px;"><div class="card" style="max-width:100%;"><input type="text" id="qr-input" placeholder="BASWOR-XXXXXX" /><button class="btn" onclick="approveQR()">OK</button></div></div>
@@ -298,6 +297,339 @@ const I18N = {
   ru: { trial:"👑 VIP • 3 дня бесплатно", namePh:"Ваше имя", emailPh:"Ваш Email", loginBtn:"Войти по Email →", qrBtn:"💻 Вход на компьютере (QR)", searchPh:"🔍 Поиск...", fAll:"Все", fBiz:"💼 Партнёры", fVault:"🔐 Сейф (PIN)", eduT:"🎓 Akademi VIP (Лицеи и ВУЗы)", eduCityPh:"Город (İstanbul, Ankara...)", eduSchPh:"Название ВУЗа или лицея", eduMajPh:"Факультет / Курс / Класс", eduQPh:"Тема лекции или вопрос к экзамену...", eduBtn:"Спросить ИИ-Профессора", docT:"📄 Помощник по документам (VIP)", docPh:"Опишите детали документа...", docBtn:"Сформировать документ", sTaxi:"🚕 Такси", sTaxiD:"GPS Konum и быстрый вызов", sFly:"✈️ Авиабилеты", sFlyD:"Поиск и покупка билетов", sFood:"🥙 Еда", sFoodD:"Рестораны и статусы заказа", sBeau:"💇‍♀️ Салоны красоты", sBeauD:"Регистрация салона и запись", sMah:"🏘️ Mahalle & İlan", sMahD:"Аренда, вещи и объявления", sFin:"💱 Валюта & Намаз", sFinD:"USD, USDT, BTC, Золото и Vakit", bizRegBtn:"🤝 Регистрация бизнеса и Договор", n1:"Чаты", n2:"VIP Канал", n3:"Сервисы", n4:"Бизнес", msgPh:"Написать сообщение...", gpsBtn:"📍 Найти моё место (GPS Konum)", fromPh:"Откуда", toPh:"Куда", callTaxiBtn:"Вызвать такси", mapBtn:"Карта", buyFlyBtn:"Найти и купить билеты", postAdBtn:"Опубликовать объявление", agreeTxt:"Подписываю договор", saveBizBtn:"Подписать договор и сохранить" },
   en: { trial:"👑 VIP • 3 Days Free", namePh:"Your Name", emailPh:"Your Email", loginBtn:"Continue with Email →", qrBtn:"💻 Desktop Login (QR)", searchPh:"🔍 Search...", fAll:"All", fBiz:"💼 Partners", fVault:"🔐 Vault (PIN)", eduT:"🎓 Akademi VIP (Schools & Uni)", eduCityPh:"City (Istanbul, Ankara...)", eduSchPh:"University or High School", eduMajPh:"Faculty / Grade / Major", eduQPh:"Lecture topic or exam question...", eduBtn:"Ask AI Professor", docT:"📄 Document Assistant (VIP)", docPh:"Describe document details...", docBtn:"Generate Document", sTaxi:"🚕 Taxi", sTaxiD:"GPS Konum & Fast Ride", sFly:"✈️ Flights", sFlyD:"Search & buy flight tickets", sFood:"🥙 Food", sFoodD:"Restaurants & order tracking", sBeau:"💇‍♀️ Beauty Salons", sBeauD:"Salon registration & booking", sMah:"🏘️ Local Ads", sMahD:"Rentals, items & services", sFin:"💱 Currency & Prayer", sFinD:"USD, USDT, BTC, Gold & Vakit", bizRegBtn:"🤝 Business Registration & Contract", n1:"Chats", n2:"VIP Channel", n3:"Services", n4:"Business", msgPh:"Write a message...", gpsBtn:"📍 Find My Location (GPS)", fromPh:"From", toPh:"To", callTaxiBtn:"Call Taxi", mapBtn:"Map", buyFlyBtn:"Search & Buy Flights", postAdBtn:"Post Ad", agreeTxt:"I accept the partner contract", saveBizBtn:"Sign Contract & Save" }
 };
-  </script>
+
+let currentLang = 'tr';
+function setLanguage(lang) {
+  if (!I18N[lang]) lang = 'en';
+  currentLang = lang;
+  localStorage.setItem('baswor_lang', lang);
+  document.documentElement.lang = lang;
+  document.getElementById('lang-sel').value = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (I18N[lang][el.dataset.i18n]) el.innerText = I18N[lang][el.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (I18N[lang][el.dataset.i18nPh]) el.placeholder = I18N[lang][el.dataset.i18nPh]; });
+}
+
+const socket = io();
+let currentUser = null;
+let allContacts = new Array();
+let allPartners = new Array();
+let activePeer = null;
+let stickersList = new Array();
+let currentFilter = 'all';
+let vaultUnlocked = false;
+let selfDestructMode = false;
+let lastGpsCoords = '';
+
+window.onload = () => {
+  const saved = localStorage.getItem('baswor_lang');
+  const sys = (navigator.language || 'tr').toLowerCase();
+  setLanguage(saved || (sys.startsWith('ru') ? 'ru' : (sys.startsWith('en') ? 'en' : 'tr')));
+  const e = localStorage.getItem('baswor_email'), n = localStorage.getItem('baswor_name');
+  if (e) socket.emit('login_email', { email: e, name: n });
+};
+
+function loginWithEmail() {
+  const email = document.getElementById('login-email').value.trim(), name = document.getElementById('login-name').value.trim();
+  if (!email) return showToast('Email!');
+  localStorage.setItem('baswor_email', email); localStorage.setItem('baswor_name', name);
+  socket.emit('login_email', { email, name });
+}
+function requestDesktopQR() { socket.emit('request_qr'); }
+socket.on('qr_generated', ({ qrToken }) => { document.getElementById('qr-box').style.display = 'block'; document.getElementById('qr-code-text').innerText = qrToken; });
+socket.on('qr_authorized', ({ email, name }) => { localStorage.setItem('baswor_email', email); localStorage.setItem('baswor_name', name); socket.emit('login_email', { email, name }); });
+function approveQR() { const t = document.getElementById('qr-input').value; if (t) { socket.emit('approve_qr', { qrToken: t }); closeModal('modal-qr-pc'); } }
+socket.on('login_success', ({ user, stickers, contacts, partners, orders, rides, ads }) => {
+  currentUser = user;
+  stickersList = stickers;
+  allContacts = contacts || new Array();
+  allPartners = partners || new Array();
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  updateUserUI();
+  renderContacts();
+  renderPartners();
+  renderOrders(orders);
+  renderRides(rides);
+  renderAds(ads);
+});
+
+socket.on('user_updated', (u) => { currentUser = u; updateUserUI(); renderContacts(); });
+socket.on('contacts_refresh', () => socket.emit('get_contacts'));
+socket.on('contacts_list', ({ contacts, partners }) => {
+  allContacts = contacts || new Array();
+  allPartners = partners || new Array();
+  renderContacts();
+  renderPartners();
+});
+
+function updateUserUI() {
+  document.getElementById('profile-name').innerText = currentUser.name;
+  document.getElementById('profile-username').innerText = currentUser.username || '';
+  document.getElementById('profile-email').innerText = currentUser.email;
+  const badge = document.getElementById('user-badge');
+  if (currentUser.isVip) { badge.style.display = 'inline-block'; badge.innerText = currentUser.isOwner ? '👑 OWNER VIP' : '👑 VIP'; }
+  if (currentUser.isOwner) document.getElementById('owner-panel').style.display = 'block';
+  const bp = currentUser.bizProfile || {};
+  document.getElementById('biz-name').value = bp.bizName || '';
+  document.getElementById('biz-addr').value = bp.address || '';
+  document.getElementById('biz-hours').value = bp.hours || '';
+  document.getElementById('biz-tax').value = bp.taxNo || '';
+  document.getElementById('biz-iban').value = bp.iban || '';
+  document.getElementById('biz-agree').checked = Boolean(bp.contractSigned);
+  document.getElementById('sticker-drawer').innerHTML = stickersList.map(s => `<div class="d-item" onclick="sendSticker('${s.id}')"><div style="font-size:22px;">${s.emoji}</div>${s.text}</div>`).join('');
+  const cat = bp.catalog || new Array();
+  document.getElementById('biz-catalog-list').innerHTML = cat.map(c => `<div style="padding:5px 0;">📌 <strong>${c.title}</strong> — <span style="color:var(--gold);">${c.price}</span></div>`).join('');
+}
+
+function askAkademiAI() {
+  const city = document.getElementById('edu-city').value.trim() || 'İstanbul';
+  const school = document.getElementById('edu-school').value.trim() || 'Üniversite';
+  const major = document.getElementById('edu-major').value.trim() || 'Genel';
+  const question = document.getElementById('edu-question').value.trim();
+  if (!question) return showToast('!');
+  const box = document.getElementById('akademi-answer');
+  box.style.display = 'block';
+  box.innerText = '⏳ ...';
+  socket.emit('ask_akademi_ai', { city, school, major, question });
+}
+socket.on('akademi_reply', ({ answer }) => { const b = document.getElementById('akademi-answer'); b.style.display = 'block'; b.innerText = answer; });
+
+function askDocAI() {
+  const docType = document.getElementById('doc-type').value;
+  const details = document.getElementById('doc-details').value.trim();
+  if (!details) return showToast('!');
+  const box = document.getElementById('doc-answer');
+  box.style.display = 'block';
+  box.innerText = '⏳ ...';
+  socket.emit('ask_doc_ai', { docType, details });
+}
+socket.on('doc_reply', ({ answer }) => { const b = document.getElementById('doc-answer'); b.style.display = 'block'; b.innerText = answer; });
+
+function detectKonum(inputId) {
+  if (!navigator.geolocation) return showToast('GPS Error');
+  showToast('📡 GPS...');
+  navigator.geolocation.getCurrentPosition((pos) => {
+    lastGpsCoords = `${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
+    document.getElementById(inputId).value = `GPS Konum (${lastGpsCoords})`;
+    showToast('✅ Konum OK!');
+  }, () => showToast('❌ GPS Permission'));
+}
+
+function callTaxiReal() {
+  const fromAddr = document.getElementById('taxi-from').value.trim();
+  const toAddr = document.getElementById('taxi-to').value.trim();
+  if (!fromAddr) return showToast('Konum!');
+  socket.emit('request_taxi_ride', { fromAddr, toAddr: toAddr || '-', coords: lastGpsCoords });
+}
+socket.on('rides_updated', renderRides);
+function renderRides(rides) {
+  const box = document.getElementById('rides-list');
+  if (!box) return;
+  const list = rides || new Array();
+  box.innerHTML = list.map(r => `<div class="card" style="max-width:100%;"><strong>🚕 ${r.fromAddr} → ${r.toAddr}</strong><p style="font-size:12px;color:var(--mut);margin:4px 0;">${r.passengerName} • <span style="color:var(--gold);">${r.status}</span> ${r.driverName ? '('+r.driverName+')' : ''}</p>${!r.driverEmail ? `<button class="btn" onclick="socket.emit('accept_taxi_ride',{rideId:'${r.id}'})">Kabul Et / Принять</button>` : ''}</div>`).join('');
+}
+
+function searchRealFlights(p) {
+  const from = encodeURIComponent(document.getElementById('fl-from').value.trim() || 'IST');
+  const to = encodeURIComponent(document.getElementById('fl-to').value.trim() || 'AYT');
+  if (p === 'aviasales') window.open(`https://aviasales.ru{from}0102${to}1`, '_blank');
+  if (p === 'skyscanner') window.open(`https://skyscanner.com.tr{from}/${to}/`, '_blank');
+  if (p === 'thy') window.open('https://turkishairlines.com', '_blank');
+}
+
+function openFinanceAndNamaz() { openModal('modal-finance'); loadLiveRates(); loadNamazTimes(); }
+async function loadLiveRates() {
+  try {
+    const fRes = await fetch('https://er-api.com');
+    const fData = await fRes.json();
+    const tryRate = fData.rates.TRY;
+    document.getElementById('r-usd').innerText = tryRate.toFixed(2) + ' ₺';
+    document.getElementById('r-eur').innerText = (tryRate / fData.rates.EUR).toFixed(2) + ' ₺';
+    const cRes = await fetch('https://coingecko.com');
+    const cData = await cRes.json();
+    document.getElementById('r-usdt').innerText = cData.tether.try.toFixed(2) + ' ₺';
+    document.getElementById('r-btc').innerText = '$' + cData.bitcoin.usd.toLocaleString();
+    document.getElementById('r-gold').innerText = '$' + cData['pax-gold'].usd.toLocaleString();
+  } catch (e) {}
+}
+async function loadNamazTimes() {
+  const city = document.getElementById('namaz-city').value;
+  const box = document.getElementById('namaz-times-box');
+  try {
+    const res = await fetch(`https://aladhan.com{city}&country=Turkey&method=13`);
+    const data = await res.json();
+    const t = data.data.timings;
+    box.innerHTML = `<div class="rate-row"><span>İmsak:</span><strong>${t.Fajr}</strong></div><div class="rate-row"><span>Güneş:</span><strong>${t.Sunrise}</strong></div><div class="rate-row"><span>Öğle:</span><strong>${t.Dhuhr}</strong></div><div class="rate-row"><span>İkindi:</span><strong>${t.Asr}</strong></div><div class="rate-row"><span>Akşam:</span><strong>${t.Maghrib}</strong></div><div class="rate-row" style="border:none;"><span>Yatsı:</span><strong>${t.Isha}</strong></div>`;
+  } catch (e) {}
+}
+ function postMahalleAd() {
+  const category = document.getElementById('ad-cat').value.trim();
+  const title = document.getElementById('ad-title').value.trim();
+  const price = document.getElementById('ad-price').value.trim();
+  const district = document.getElementById('ad-district').value.trim();
+  if (!title) return;
+  socket.emit('post_mahalle_ad', { category, title, price, district });
+  document.getElementById('ad-title').value = '';
+  document.getElementById('ad-price').value = '';
+}
+socket.on('ads_updated', renderAds);
+function renderAds(ads) {
+  const box = document.getElementById('mahalle-ads-list');
+  if (!box) return;
+  const list = ads || new Array();
+  box.innerHTML = list.map(a => `<div class="card" style="max-width:100%;"><span style="font-size:11px;color:var(--gold);">${a.category} • ${a.district}</span><h4 style="margin:4px 0;">${a.title}</h4><strong style="color:var(--green);">${a.price}</strong><button class="btn btn-sec" onclick="closeModal('modal-mahalle');openChatWith('${a.authorEmail}','${a.authorName}')">${a.authorName}</button></div>`).join('');
+}
+
+function renderPartners() {
+  const foodBox = document.getElementById('partners-food-list');
+  const beautyBox = document.getElementById('partners-beauty-list');
+  const foods = allPartners.filter(p => (p.category || '').includes('Кафе'));
+  const salons = allPartners.filter(p => (p.category || '').includes('Салон'));
+  foodBox.innerHTML = foods.map(p => `<div class="card" style="max-width:100%;"><h4 style="color:var(--gold);">${p.bizName}</h4>${p.catalog.map(i => `<div style="display:flex;justify-content:space-between;margin-top:8px;"><span>${i.title} (${i.price})</span><button class="ai-btn" onclick="orderFood('${i.title}','${i.price}','${p.bizName}')">OK</button></div>`).join('')}</div>`).join('');
+  beautyBox.innerHTML = salons.map(p => `<div class="card" style="max-width:100%;"><h4 style="color:var(--gold);">${p.bizName}</h4><p style="font-size:12px;color:var(--mut);">${p.address}</p><button class="btn" style="margin-top:8px;" onclick="closeModal('modal-beauty');openChatWith('${p.email}','${p.bizName}')">Randevu</button></div>`).join('');
+}
+
+function saveBiz() {
+  if (!document.getElementById('biz-agree').checked) return showToast('!');
+  socket.emit('save_biz_profile', {
+    bizName: document.getElementById('biz-name').value.trim(),
+    category: document.getElementById('biz-cat').value,
+    address: document.getElementById('biz-addr').value.trim(),
+    hours: document.getElementById('biz-hours').value.trim(),
+    taxNo: document.getElementById('biz-tax').value.trim(),
+    iban: document.getElementById('biz-iban').value.trim(),
+    contractSigned: true
+  });
+}
+function addCatalogItem() {
+  const t = document.getElementById('new-item-title').value.trim();
+  const p = document.getElementById('new-item-price').value.trim();
+  if (t && p) {
+    socket.emit('add_catalog_item', { title: t, price: p });
+    document.getElementById('new-item-title').value = '';
+    document.getElementById('new-item-price').value = '';
+  }
+}
+function orderFood(item, price, vendor) {
+  socket.emit('create_food_order', { item, price, vendor, konum: document.getElementById('food-konum').value });
+  showToast('🥙 OK!');
+}
+socket.on('orders_updated', renderOrders);
+function renderOrders(orders) {
+  const b = document.getElementById('orders-list');
+  if (!b) return;
+  const list = orders || new Array();
+  b.innerHTML = list.map(o => `<div class="card" style="max-width:100%;"><strong>${o.vendor}: ${o.item} (${o.price})</strong><div style="font-size:12px;color:var(--gold);margin:4px 0;">${o.status}</div><div style="display:flex;gap:5px;"><button class="ai-btn" onclick="socket.emit('update_order_status',{orderId:'${o.id}',status:'Hazırlanıyor'})">Hazırlanıyor</button><button class="ai-btn" onclick="socket.emit('update_order_status',{orderId:'${o.id}',status:'Yolda 🚚'})">Yolda</button><button class="ai-btn" onclick="socket.emit('update_order_status',{orderId:'${o.id}',status:'Teslim Edildi ✅'})">Teslim</button></div></div>`).join('');
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  vaultUnlocked = false;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderContacts();
+}
+function openVault() {
+  const p = prompt('PIN (1234):');
+  if (p === (currentUser.secretPin || '1234')) { vaultUnlocked = true; renderContacts(); }
+}
+function openAddContact() {
+  const t = prompt('Email:');
+  if (t && t.includes('@')) openChatWith(t.trim().toLowerCase(), t.split('@')[0]);
+}
+function renderContacts() {
+  const q = (document.getElementById('chat-search').value || '').toLowerCase();
+  const box = document.getElementById('contacts-list');
+  const hidden = currentUser.hiddenPeers || new Array();
+  const list = allContacts.filter(c => {
+    const h = hidden.includes(c.email);
+    if (vaultUnlocked) return h;
+    if (h) return false;
+    if (currentFilter === 'vip' && !c.isVip) return false;
+    if (currentFilter === 'biz' && (!c.bizProfile || !c.bizProfile.contractSigned)) return false;
+    return !q || c.name.toLowerCase().includes(q) || c.email.includes(q);
+  });
+  box.innerHTML = list.map(c => `<div class="chat-row" onclick="openChatWith('${c.email}','${c.name.replace(/'/g,"")}')"><div class="avatar">${c.name[0].toUpperCase()}${c.online?'<span class="dot-on"></span>':''}</div><div style="flex:1;"><div style="display:flex;justify-content:space-between;"><strong>${c.isOwner?'👑 ':(c.isVip?'💎 ':'')}${c.name}</strong><span style="font-size:11px;color:var(--mut);">${c.lastTime}</span></div><div style="font-size:12px;color:var(--mut);">✓✓ ${c.lastText}</div></div></div>`).join('');
+}
+function openChatWith(email, name) {
+  activePeer = { email, name };
+  document.getElementById('peer-title').innerText = name;
+  document.getElementById('peer-sub').innerText = email;
+  document.getElementById('messages-list').innerHTML = '';
+  openModal('modal-chat');
+  socket.emit('open_private_chat', { peerEmail: email });
+}
+socket.on('private_history', ({ peerEmail, history }) => {
+  if (activePeer && activePeer.email === peerEmail) {
+    const l = document.getElementById('messages-list');
+    l.innerHTML = '';
+    history.forEach(appendPrivateMsg);
+  }
+});
+socket.on('new_private_msg', (m) => {
+  if (activePeer && (m.fromEmail === activePeer.email || m.toEmail === activePeer.email)) appendPrivateMsg(m);
+});
+socket.on('delete_msg', ({ msgId }) => {
+  const el = document.getElementById('msg-' + msgId);
+  if (el) el.remove();
+});
+function appendPrivateMsg(m) {
+  const l = document.getElementById('messages-list');
+  const d = document.createElement('div');
+  d.id = 'msg-' + m.id;
+  d.className = 'msg' + (m.fromEmail === currentUser.email ? ' mine' : '');
+  d.innerHTML = (m.type === 'sticker' && m.sticker ? `<div style="font-size:36px;text-align:center;">${m.sticker.emoji}<div style="font-size:11px;color:#d4af37;">${m.sticker.text}</div></div>` : `<div>${m.text}</div>`) + `<div style="font-size:10px;color:var(--mut);text-align:right;">${m.time} ✓✓</div>`;
+  l.appendChild(d);
+  l.scrollTop = l.scrollHeight;
+}
+function sendPrivate() {
+  const i = document.getElementById('msg-input');
+  if (i.value.trim() && activePeer) {
+    socket.emit('send_private_msg', { toEmail: activePeer.email, type: 'text', text: i.value.trim(), selfDestruct: selfDestructMode });
+    i.value = '';
+  }
+}
+function sendSticker(id) {
+  const s = stickersList.find(x => x.id === id);
+  if (s && activePeer) socket.emit('send_private_msg', { toEmail: activePeer.email, type: 'sticker', sticker: s });
+  document.getElementById('sticker-drawer').style.display = 'none';
+}
+function toggleDrawer(id) {
+  const e = document.getElementById(id);
+  e.style.display = e.style.display === 'grid' ? 'none' : 'grid';
+}
+function toggleSelfDestruct() {
+  selfDestructMode = !selfDestructMode;
+  showToast(selfDestructMode ? '⏱ 15s ON' : '⏱ OFF');
+}
+function hideCurrentPeer() {
+  if (activePeer) {
+    socket.emit('toggle_hide_chat', { peerEmail: activePeer.email });
+    closeModal('modal-chat');
+  }
+}
+function grantVip() {
+  const e = document.getElementById('vip-target-email').value;
+  if (e) socket.emit('admin_toggle_vip', { targetEmail: e });
+  document.getElementById('vip-target-email').value = '';
+}
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.innerText = text;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2800);
+}
+socket.on('system_toast', showToast);
+</script>
 </body>
 </html>
+
+ 
