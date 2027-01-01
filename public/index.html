@@ -3,62 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#05261e" />
   <title>BASWOR • Zümrüt</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root { --bg: #041c16; --card: #08382c; --gold: #d4af37; --line: rgba(212,175,55,0.28); --txt: #f4f9f7; --mut: #9ec2b7; --green: #19c37d; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--txt); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-    .turkish-bg {
-      background-color: #041d17;
-      background-image: radial-gradient(circle at 15% 15%, rgba(25,195,125,0.14), transparent 45%),
-        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://w3.org d='M30 5 L35 25 L55 30 L35 35 L30 55 L25 35 L5 30 L25 25 Z' fill='none' stroke='%23d4af37' stroke-opacity='0.08'/%3E%3C/svg%3E");
-    }
+    body { background: radial-gradient(circle at 20% 15%, #0c4d3c 0%, #041c16 65%); color: var(--txt); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
     #auth-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
     .mini-select { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--gold); font-weight: 700; margin-bottom: 14px; outline: none; }
-    .logo { width: 76px; height: 76px; border-radius: 22px; background: linear-gradient(135deg, #0e634d, #04221a); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 34px; margin-bottom: 12px; }
-    h1 { font-size: 25px; color: var(--gold); }
-    .trial { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--gold); background: rgba(212,175,55,0.15); color: var(--gold); font-size: 12px; font-weight: 700; margin: 10px 0 16px; }
-    .card { width: 100%; max-width: 420px; background: rgba(8,56,44,0.94); border: 1px solid var(--line); border-radius: 18px; padding: 15px; margin-bottom: 12px; }
-    input, select, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 9px; outline: none; }
-    .btn { width: 100%; padding: 12px; border-radius: 11px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; background: linear-gradient(135deg, #d4af37, #b58e22); color: #041c16; }
-    .btn-sec { background: rgba(255,255,255,0.08); color: var(--txt); border: 1px solid rgba(255,255,255,0.15); margin-top: 8px; }
+    .logo { width: 74px; height: 74px; border-radius: 20px; background: #0b4a3a; border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 10px; }
+    h1 { font-size: 24px; color: var(--gold); }
+    .trial { padding: 5px 15px; border-radius: 20px; border: 1px solid var(--gold); background: rgba(212,175,55,0.15); color: var(--gold); font-size: 12px; font-weight: 700; margin: 8px 0 14px; }
+    .card { width: 100%; max-width: 420px; background: rgba(8,56,44,0.94); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    input, select, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 8px; outline: none; }
+    .btn { width: 100%; padding: 11px; border-radius: 10px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; background: linear-gradient(135deg, #d4af37, #b58e22); color: #041c16; }
+    .btn-sec { background: rgba(255,255,255,0.08); color: var(--txt); border: 1px solid rgba(255,255,255,0.15); margin-top: 7px; }
     #app-screen { display: none; flex-direction: column; height: 100dvh; }
     header { background: var(--card); padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
     .vip-pill { font-size: 10px; padding: 3px 8px; border-radius: 12px; background: var(--gold); color: #041c16; font-weight: 800; }
-    .chips { display: flex; gap: 6px; padding: 8px 12px; background: #05261e; overflow-x: auto; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .chip { padding: 5px 12px; border-radius: 16px; font-size: 12px; background: rgba(255,255,255,0.06); color: var(--mut); border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
-    .chip.active { background: rgba(212,175,55,0.2); color: var(--gold); border-color: var(--gold); font-weight: 700; }
+    .chips { display: flex; gap: 6px; padding: 8px 12px; background: #05261e; overflow-x: auto; }
+    .chip { padding: 5px 12px; border-radius: 16px; font-size: 12px; background: rgba(255,255,255,0.06); color: var(--mut); cursor: pointer; white-space: nowrap; }
+    .chip.active { background: rgba(212,175,55,0.2); color: var(--gold); border: 1px solid var(--gold); font-weight: 700; }
     .tab { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
     .tab.active { display: flex; }
-    .chat-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; background: rgba(4,28,22,0.75); }
-    .avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #127a60, #063025); border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--gold); font-size: 17px; position: relative; flex-shrink: 0; }
-    .dot-on { width: 11px; height: 11px; border-radius: 50%; background: var(--green); border: 2px solid #041c16; position: absolute; bottom: 0; right: 0; }
-    .ai-btn { flex: 1; padding: 7px; border-radius: 9px; border: 1px solid var(--gold); background: rgba(212,175,55,0.12); color: var(--gold); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .chat-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: #0e614c; border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--gold); position: relative; flex-shrink: 0; }
+    .dot-on { width: 10px; height: 10px; border-radius: 50%; background: var(--green); position: absolute; bottom: 0; right: 0; }
+    .ai-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gold); background: rgba(212,175,55,0.12); color: var(--gold); font-size: 11px; font-weight: 700; cursor: pointer; }
     #messages-list { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 82%; padding: 9px 13px; border-radius: 15px; font-size: 14px; background: var(--card); border: 1px solid rgba(255,255,255,0.08); align-self: flex-start; }
-    .msg.mine { background: #0e614c; border-color: var(--line); align-self: flex-end; }
-    .bar { display: flex; gap: 6px; padding: 8px; background: var(--card); border-top: 1px solid var(--line); align-items: center; }
+    .msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 14px; background: var(--card); align-self: flex-start; }
+    .msg.mine { background: #0e614c; align-self: flex-end; }
+    .bar { display: flex; gap: 6px; padding: 8px; background: var(--card); border-top: 1px solid var(--line); }
     .bar input { margin: 0; flex: 1; }
-    .icon-btn { width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--gold); font-size: 17px; cursor: pointer; flex-shrink: 0; }
-    .drawer { display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: #05241c; border-top: 1px solid var(--line); }
-    .d-item { background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 9px; padding: 7px; text-align: center; font-size: 11px; cursor: pointer; }
+    .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--gold); font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    .drawer { display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: #05241c; }
+    .d-item { background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; cursor: pointer; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
-    .s-card { background: var(--card); border: 1px solid var(--line); border-radius: 15px; padding: 14px; cursor: pointer; }
-    .s-card h3 { font-size: 14px; color: var(--gold); margin: 6px 0 3px; }
+    .s-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px; cursor: pointer; }
+    .s-card h3 { font-size: 14px; color: var(--gold); margin: 5px 0 3px; }
     .s-card p { font-size: 11px; color: var(--mut); }
     .sub-modal { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 50; flex-direction: column; }
     .sub-modal.open { display: flex; }
-    .ai-output { margin-top: 10px; padding: 12px; background: #031510; border: 1px solid var(--gold); border-radius: 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
-    .rate-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
+    .ai-output { margin-top: 10px; padding: 11px; background: #031510; border: 1px solid var(--gold); border-radius: 10px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; max-height: 240px; overflow-y: auto; }
+    .rate-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
     nav { display: flex; background: #031712; border-top: 1px solid var(--line); padding: 6px 0; }
     .nav-btn { flex: 1; background: none; border: none; color: var(--mut); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     .nav-btn.active { color: var(--gold); font-weight: 700; }
-    #toast { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #041c16; padding: 8px 16px; border-radius: 18px; font-weight: 700; font-size: 12px; display: none; z-index: 999; }
+    #toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #041c16; padding: 8px 16px; border-radius: 18px; font-weight: 700; font-size: 12px; display: none; z-index: 999; }
   </style>
 </head>
-<body class="turkish-bg">
+<body>
 <div id="toast"></div>
 
 <div id="auth-screen">
@@ -94,9 +88,7 @@
   </header>
 
   <div id="tab-chats" class="tab active">
-    <div style="padding:8px 12px; background:#05261e;">
-      <input type="text" id="chat-search" style="margin:0; padding:9px 12px;" data-i18n-ph="searchPh" placeholder="🔍 Ara..." oninput="renderContacts()" />
-    </div>
+    <div style="padding:8px 12px;"><input type="text" id="chat-search" style="margin:0;" data-i18n-ph="searchPh" placeholder="🔍 Ara..." oninput="renderContacts()" /></div>
     <div class="chips">
       <div class="chip active" onclick="setFilter('all', this)" data-i18n="fAll">Tümü</div>
       <div class="chip" onclick="setFilter('vip', this)">👑 VIP</div>
@@ -111,23 +103,17 @@
       <h3 style="color:var(--gold); margin-bottom:6px;" data-i18n="eduT">🎓 Akademi VIP (Lise & Üniversite)</h3>
       <input type="text" id="edu-city" data-i18n-ph="eduCityPh" placeholder="Şehir (İstanbul, Ankara...)" />
       <input type="text" id="edu-school" data-i18n-ph="eduSchPh" placeholder="Üniversite veya Lise adı" />
-      <input type="text" id="edu-major" data-i18n-ph="eduMajPh" placeholder="Bölüm / Sınıf (Örn: Mühendislik 2. Sınıf)" />
+      <input type="text" id="edu-major" data-i18n-ph="eduMajPh" placeholder="Bölüm / Sınıf" />
       <textarea id="edu-question" rows="2" data-i18n-ph="eduQPh" placeholder="Ders konusu veya sınav sorusu..."></textarea>
       <button class="btn" onclick="askAkademiAI()" data-i18n="eduBtn">AI Profesör ile Başla</button>
       <div id="akademi-answer" class="ai-output" style="display:none;"></div>
     </div>
-
     <div class="card" style="max-width:100%; border-color:var(--gold);">
       <h3 style="color:var(--gold); margin-bottom:6px;" data-i18n="docT">📄 Belge & Dilekçe Asistanı (VIP)</h3>
-      <select id="doc-type">
-        <option value="Resmi Dilekçe">Resmi Dilekçe</option>
-        <option value="Kira Sözleşmesi">Kira Sözleşmesi</option>
-        <option value="Hizmet Sözleşmesi">Hizmet Sözleşmesi</option>
-        <option value="Belge Çeviri">Belge Çeviri ve Özet</option>
-      </select>
+      <select id="doc-type"><option value="Resmi Dilekçe">Resmi Dilekçe</option><option value="Kira Sözleşmesi">Kira Sözleşmesi</option><option value="Hizmet Sözleşmesi">Hizmet Sözleşmesi</option></select>
       <textarea id="doc-details" rows="2" data-i18n-ph="docPh" placeholder="Belge detaylarını yazın..."></textarea>
       <button class="btn" onclick="askDocAI()" data-i18n="docBtn">Belge Oluştur</button>
-      <div id="doc-answer" class="ai-output" style="display:none;"></div>
+    <div id="doc-answer" class="ai-output" style="display:none;"></div>
     </div>
   </div>
 
@@ -135,7 +121,7 @@
     <div class="grid">
       <div class="s-card" onclick="openModal('modal-taxi')"><div>🚕</div><h3 data-i18n="sTaxi">Taksi</h3><p data-i18n="sTaxiD">GPS Konum & Hızlı Çağrı</p></div>
       <div class="s-card" onclick="openModal('modal-flight')"><div>✈️</div><h3 data-i18n="sFly">Uçak Bileti</h3><p data-i18n="sFlyD">Uçuş arama ve bilet alma</p></div>
-      <div class="s-card" onclick="openModal('modal-food')"><div>🥙</div><h3 data-i18n="sFood">Yemek</h3><p data-i18n="sFoodD">Restoranlar ve sipariş durumu</p></div>
+      <div class="s-card" onclick="openModal('modal-food')"><div>🥙</div><h3 data-i18n="sFood">Yemek</h3><p data-i18n="sFoodD">Restoranlar ve sipariş</p></div>
       <div class="s-card" onclick="openModal('modal-beauty')"><div>💇‍♀️</div><h3 data-i18n="sBeau">Güzellik Salonu</h3><p data-i18n="sBeauD">Salon kaydı ve randevu</p></div>
       <div class="s-card" onclick="openModal('modal-mahalle')"><div>🏘️</div><h3 data-i18n="sMah">Mahalle & İlan</h3><p data-i18n="sMahD">Kiralık, eşya ve ilanlar</p></div>
       <div class="s-card" onclick="openFinanceAndNamaz()"><div>💱</div><h3 data-i18n="sFin">Döviz & Namaz</h3><p data-i18n="sFinD">USD, USDT, BTC, Altın & Vakit</p></div>
@@ -171,7 +157,7 @@
   </nav>
 </div>
 
-<div id="modal-chat" class="sub-modal turkish-bg">
+<div id="modal-chat" class="sub-modal">
   <header>
     <div style="display:flex; align-items:center; gap:8px;">
       <button class="icon-btn" onclick="closeModal('modal-chat')">←</button>
@@ -260,6 +246,58 @@
     <button class="btn btn-sec" style="margin:0 0 8px; border-color:var(--gold); color:var(--gold);" onclick="detectKonum('food-konum')" data-i18n="gpsBtn">📍 Konumumu Bul</button>
     <input type="text" id="food-konum" placeholder="Teslimat Adresi / Konum" />
     <div id="partners-food-list"></div>
-</script>
+    <div id="orders-list"></div>
+  </div>
+</div>
+
+<div id="modal-beauty" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-beauty')">←</button><strong style="color:var(--gold);" data-i18n="sBeau">💇‍♀️ Güzellik Salonu</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
+    <button class="btn" style="margin-bottom:12px;" onclick="closeModal('modal-beauty');openModal('modal-biz')" data-i18n="bizRegBtn">🤝 Salon Kaydı & Sözleşme</button>
+    <div id="partners-beauty-list"></div>
+  </div>
+</div>
+
+<div id="modal-biz" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-biz')">←</button><strong style="color:var(--gold);" data-i18n="bizRegBtn">🤝 İşletme Kaydı & Sözleşme</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
+    <div class="card" style="max-width:100%;">
+      <input type="text" id="biz-name" placeholder="İşletme / Salon Adı" />
+   <select id="biz-cat">
+        <option value="Кафе / Ресторан">Restoran / Kafe</option>
+        <option value="Салон красоты">Güzellik Salonu / Kuaför</option>
+        <option value="Услуги / Мастер">Hizmet / Usta / Sürücü</option>
+      </select>
+      <input type="text" id="biz-addr" placeholder="Şehir / İlçe" />
+      <input type="text" id="biz-hours" placeholder="Çalışma Saatleri (09:00 - 23:00)" />
+      <input type="text" id="biz-tax" placeholder="Vergi No / TCKN" />
+      <input type="text" id="biz-iban" placeholder="TR... IBAN" />
+      <label style="display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:10px;">
+        <input type="checkbox" id="biz-agree" style="width:18px; height:18px; margin:0;" />
+        <span data-i18n="agreeTxt">Elektronik İş Ortaklığı Sözleşmesini onaylıyorum</span>
+      </label>
+      <button class="btn" onclick="saveBiz()" data-i18n="saveBizBtn">Sözleşmeyi İmzala ve Kaydet</button>
+    </div>
+    <div class="card" style="max-width:100%;">
+      <input type="text" id="new-item-title" placeholder="Ürün / Hizmet Adı" />
+      <input type="text" id="new-item-price" placeholder="Fiyat (₺)" />
+      <button class="btn btn-sec" onclick="addCatalogItem()">➕ Ekle</button>
+      <div id="biz-catalog-list" style="margin-top:8px; font-size:13px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-qr-pc" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-qr-pc')">←</button><strong style="color:var(--gold);">QR PC</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px;"><div class="card" style="max-width:100%;"><input type="text" id="qr-input" placeholder="BASWOR-XXXXXX" /><button class="btn" onclick="approveQR()">OK</button></div></div>
+</div>
+
+<script>
+const I18N = {
+  tr: { trial:"👑 VIP • 3 Gün Ücretsiz", namePh:"Adınız", emailPh:"E-posta adresiniz", loginBtn:"E-posta ile Giriş Yap →", qrBtn:"💻 Bilgisayardan Giriş (QR)", searchPh:"🔍 Ara...", fAll:"Tümü", fBiz:"💼 İşletmeler", fVault:"🔐 Gizli (PIN)", eduT:"🎓 Akademi VIP (Lise & Üniversite)", eduCityPh:"Şehir (İstanbul, Ankara...)", eduSchPh:"Üniversite veya Lise adı", eduMajPh:"Bölüm / Sınıf", eduQPh:"Ders konusu veya sınav sorusu...", eduBtn:"AI Profesör ile Başla", docT:"📄 Belge & Dilekçe Asistanı (VIP)", docPh:"Belge detaylarını yazın...", docBtn:"Belge Oluştur", sTaxi:"🚕 Taksi", sTaxiD:"GPS Konum & Hızlı Çağrı", sFly:"✈️ Uçak Bileti", sFlyD:"Uçuş arama ve bilet alma", sFood:"🥙 Yemek", sFoodD:"Restoranlar ve sipariş", sBeau:"💇‍♀️ Güzellik Salonu", sBeauD:"Salon kaydı ve randevu", sMah:"🏘️ Mahalle & İlan", sMahD:"Kiralık, eşya ve ilanlar", sFin:"💱 Döviz & Namaz", sFinD:"USD, USDT, BTC, Altın & Vakit", bizRegBtn:"🤝 İşletme Kaydı & Sözleşme", n1:"Sohbet", n2:"VIP Kanal", n3:"Hizmetler", n4:"İşletme", msgPh:"Mesaj yazın...", gpsBtn:"📍 Konumumu Bul (GPS)", fromPh:"Nereden", toPh:"Nereye", callTaxiBtn:"Taksi Çağır", mapBtn:"Harita", buyFlyBtn:"Bilet Ara & Satın Al", postAdBtn:"İlan Yayınla", agreeTxt:"Sözleşmeyi onaylıyorum", saveBizBtn:"Sözleşmeyi İmzala ve Kaydet" },
+  ru: { trial:"👑 VIP • 3 дня бесплатно", namePh:"Ваше имя", emailPh:"Ваш Email", loginBtn:"Войти по Email →", qrBtn:"💻 Вход на компьютере (QR)", searchPh:"🔍 Поиск...", fAll:"Все", fBiz:"💼 Партнёры", fVault:"🔐 Сейф (PIN)", eduT:"🎓 Akademi VIP (Лицеи и ВУЗы)", eduCityPh:"Город (İstanbul, Ankara...)", eduSchPh:"Название ВУЗа или лицея", eduMajPh:"Факультет / Курс / Класс", eduQPh:"Тема лекции или вопрос к экзамену...", eduBtn:"Спросить ИИ-Профессора", docT:"📄 Помощник по документам (VIP)", docPh:"Опишите детали документа...", docBtn:"Сформировать документ", sTaxi:"🚕 Такси", sTaxiD:"GPS Konum и быстрый вызов", sFly:"✈️ Авиабилеты", sFlyD:"Поиск и покупка билетов", sFood:"🥙 Еда", sFoodD:"Рестораны и статусы заказа", sBeau:"💇‍♀️ Салоны красоты", sBeauD:"Регистрация салона и запись", sMah:"🏘️ Mahalle & İlan", sMahD:"Аренда, вещи и объявления", sFin:"💱 Валюта & Намаз", sFinD:"USD, USDT, BTC, Золото и Vakit", bizRegBtn:"🤝 Регистрация бизнеса и Договор", n1:"Чаты", n2:"VIP Канал", n3:"Сервисы", n4:"Бизнес", msgPh:"Написать сообщение...", gpsBtn:"📍 Найти моё место (GPS Konum)", fromPh:"Откуда", toPh:"Куда", callTaxiBtn:"Вызвать такси", mapBtn:"Карта", buyFlyBtn:"Найти и купить билеты", postAdBtn:"Опубликовать объявление", agreeTxt:"Подписываю договор", saveBizBtn:"Подписать договор и сохранить" },
+  en: { trial:"👑 VIP • 3 Days Free", namePh:"Your Name", emailPh:"Your Email", loginBtn:"Continue with Email →", qrBtn:"💻 Desktop Login (QR)", searchPh:"🔍 Search...", fAll:"All", fBiz:"💼 Partners", fVault:"🔐 Vault (PIN)", eduT:"🎓 Akademi VIP (Schools & Uni)", eduCityPh:"City (Istanbul, Ankara...)", eduSchPh:"University or High School", eduMajPh:"Faculty / Grade / Major", eduQPh:"Lecture topic or exam question...", eduBtn:"Ask AI Professor", docT:"📄 Document Assistant (VIP)", docPh:"Describe document details...", docBtn:"Generate Document", sTaxi:"🚕 Taxi", sTaxiD:"GPS Konum & Fast Ride", sFly:"✈️ Flights", sFlyD:"Search & buy flight tickets", sFood:"🥙 Food", sFoodD:"Restaurants & order tracking", sBeau:"💇‍♀️ Beauty Salons", sBeauD:"Salon registration & booking", sMah:"🏘️ Local Ads", sMahD:"Rentals, items & services", sFin:"💱 Currency & Prayer", sFinD:"USD, USDT, BTC, Gold & Vakit", bizRegBtn:"🤝 Business Registration & Contract", n1:"Chats", n2:"VIP Channel", n3:"Services", n4:"Business", msgPh:"Write a message...", gpsBtn:"📍 Find My Location (GPS)", fromPh:"From", toPh:"To", callTaxiBtn:"Call Taxi", mapBtn:"Map", buyFlyBtn:"Search & Buy Flights", postAdBtn:"Post Ad", agreeTxt:"I accept the partner contract", saveBizBtn:"Sign Contract & Save" }
+};
+  </script>
 </body>
 </html>
