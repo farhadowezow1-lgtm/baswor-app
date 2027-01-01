@@ -20,8 +20,8 @@
     .logo { width: 76px; height: 76px; border-radius: 22px; background: linear-gradient(135deg, #0e634d, #04221a); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 34px; margin-bottom: 12px; }
     h1 { font-size: 25px; color: var(--gold); }
     .trial { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--gold); background: rgba(212,175,55,0.15); color: var(--gold); font-size: 12px; font-weight: 700; margin: 10px 0 16px; }
-    .card { width: 100%; max-width: 400px; background: rgba(8,56,44,0.94); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
-    input, select, textarea { width: 100%; padding: 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 10px; outline: none; }
+    .card { width: 100%; max-width: 420px; background: rgba(8,56,44,0.94); border: 1px solid var(--line); border-radius: 18px; padding: 15px; margin-bottom: 12px; }
+    input, select, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 9px; outline: none; }
     .btn { width: 100%; padding: 12px; border-radius: 11px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; background: linear-gradient(135deg, #d4af37, #b58e22); color: #041c16; }
     .btn-sec { background: rgba(255,255,255,0.08); color: var(--txt); border: 1px solid rgba(255,255,255,0.15); margin-top: 8px; }
     #app-screen { display: none; flex-direction: column; height: 100dvh; }
@@ -32,7 +32,7 @@
     .chip.active { background: rgba(212,175,55,0.2); color: var(--gold); border-color: var(--gold); font-weight: 700; }
     .tab { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
     .tab.active { display: flex; }
-    .chat-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; background: rgba(4,28,22,0.7); }
+    .chat-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; background: rgba(4,28,22,0.75); }
     .avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #127a60, #063025); border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--gold); font-size: 17px; position: relative; flex-shrink: 0; }
     .dot-on { width: 11px; height: 11px; border-radius: 50%; background: var(--green); border: 2px solid #041c16; position: absolute; bottom: 0; right: 0; }
     .ai-tools { display: flex; gap: 6px; padding: 7px 10px; background: #062b22; border-bottom: 1px solid var(--line); }
@@ -51,7 +51,8 @@
     .s-card p { font-size: 11px; color: var(--mut); }
     .sub-modal { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 50; flex-direction: column; }
     .sub-modal.open { display: flex; }
-    .contract-box { background: rgba(0,0,0,0.4); border: 1px dashed var(--gold); border-radius: 10px; padding: 10px; font-size: 11px; color: var(--mut); margin-bottom: 10px; line-height: 1.45; }
+    .ai-output { margin-top: 10px; padding: 12px; background: #031510; border: 1px solid var(--gold); border-radius: 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; max-height: 280px; overflow-y: auto; }
+    .rate-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
     nav { display: flex; background: #031712; border-top: 1px solid var(--line); padding: 6px 0; }
     .nav-btn { flex: 1; background: none; border: none; color: var(--mut); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     .nav-btn.active { color: var(--gold); font-weight: 700; }
@@ -92,9 +93,10 @@
       <button class="icon-btn" onclick="openAddContact()" title="Новый чат">➕</button>
     </div>
   </header>
+
   <div id="tab-chats" class="tab active">
     <div style="padding:8px 12px; background:#05261e;">
-      <input type="text" id="chat-search" style="margin:0; padding:9px 12px;" placeholder="🔍 Поиск по чатам и контактам..." oninput="renderContacts()" />
+      <input type="text" id="chat-search" style="margin:0; padding:9px 12px;" placeholder="🔍 Поиск чатов и контактов..." oninput="renderContacts()" />
     </div>
     <div class="chips">
       <div class="chip active" onclick="setFilter('all', this)">Все</div>
@@ -105,28 +107,45 @@
     <div id="contacts-list" style="flex:1; overflow-y:auto;"></div>
   </div>
 
+  <div id="tab-vip-hub" class="tab" style="padding:14px;">
+    <div class="card" style="max-width:100%; border-color:var(--gold);">
+      <h3 style="color:var(--gold); margin-bottom:6px;">🎓 Akademi VIP (Университеты и Лицеи Турции)</h3>
+      <p style="font-size:12px; color:var(--mut); margin-bottom:10px;">Заполните данные студента или лицеиста для живого обучения с ИИ-профессором:</p>
+      <input type="text" id="edu-city" placeholder="Город (например: İstanbul)" />
+      <input type="text" id="edu-school" placeholder="Университет или Лицей (например: İstanbul Üniversitesi / Anadolu Lisesi)" />
+   <input type="text" id="edu-major" placeholder="Факультет, направление и курс (например: Bilgisayar Mühendisliği, 2. Sınıf)" />
+      <textarea id="edu-question" rows="3" placeholder="Напишите предмет, тему лекции или вопрос к экзамену..."></textarea>
+      <button class="btn" onclick="askAkademiAI()">Спросить ИИ-Профессора</button>
+      <div id="akademi-answer" class="ai-output" style="display:none;"></div>
+    </div>
+
+    <div class="card" style="max-width:100%; border-color:var(--gold);">
+      <h3 style="color:var(--gold); margin-bottom:6px;">📄 Помощник по документам и Dilekçe (VIP)</h3>
+      <select id="doc-type">
+        <option value="Resmi Dilekçe (Официальное заявление)">Resmi Dilekçe (Заявление в ВУЗ / муниципалитет / банк)</option>
+        <option value="Kira Sözleşmesi (Договор аренды)">Kira Sözleşmesi (Договор аренды квартиры/офиса)</option>
+        <option value="Hizmet Sözleşmesi (Договор на услуги)">Hizmet Sözleşmesi (Договор на услуги)</option>
+        <option value="Belge Çeviri ve Açıklama">Перевод и разбор турецкого документа</option>
+      </select>
+      <textarea id="doc-details" rows="2" placeholder="Опишите, что нужно составить или перевести..."></textarea>
+      <button class="btn" onclick="askDocAI()">Сформировать документ</button>
+      <div id="doc-answer" class="ai-output" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: СЕРВИСЫ -->
   <div id="tab-services" class="tab">
     <div class="grid">
-      <div class="s-card" onclick="openModal('modal-food')"><div>🥙</div><h3>Еда & Заказы</h3><p>Заведения партнёров и живой трекер</p></div>
-      <div class="s-card" onclick="openModal('modal-beauty')"><div>💇‍♀️</div><h3>Салоны красоты</h3><p>Каталог салонов и онлайн-запись</p></div>
-      <div class="s-card" onclick="openModal('modal-taxi')"><div>🚕</div><h3>Вызов Такси</h3><p>Быстрый поиск авто и маршрут семье</p></div>
-      <div class="s-card" onclick="openModal('modal-flight')"><div>✈️</div><h3>Авиабилеты & QR</h3><p>Поиск рейсов и электронный талон</p></div>
-      <div class="s-card" onclick="showToast('🏘️ Mahalle: Объявления вашего района')"><div>🏘️</div><h3>Соседи & Илан</h3><p>Объявления и услуги рядом с домом</p></div>
-      <div class="s-card" onclick="showToast('💱 Курсы валют, Gram Altın и время намаза')"><div>💱</div><h3>Валюта & Намаз</h3><p>Курс USD, EUR, Золото и расписание</p></div>
+      <div class="s-card" onclick="openModal('modal-taxi')"><div>🚕</div><h3>Такси</h3><p>GPS Konum, вызов водителя и BiTaksi/Uber</p></div>
+      <div class="s-card" onclick="openModal('modal-flight')"><div>✈️</div><h3>Авиабилеты</h3><p>Поиск и покупка реальных билетов</p></div>
+      <div class="s-card" onclick="openModal('modal-food')"><div>🥙</div><h3>Еда & Заказы</h3><p>Кафе партнёров и статусы доставки</p></div>
+      <div class="s-card" onclick="openModal('modal-beauty')"><div>💇‍♀️</div><h3>Салоны красоты</h3><p>Регистрация салонов с договором и запись</p></div>
+      <div class="s-card" onclick="openModal('modal-mahalle')"><div>🏘️</div><h3>Mahalle & İlan</h3><p>Аренда, вещи и объявления района</p></div>
+      <div class="s-card" onclick="openFinanceAndNamaz()"><div>💱</div><h3>Валюта & Намаз</h3><p>USD, USDT, BTC, Золото и время Vakit</p></div>
     </div>
   </div>
 
-  <div id="tab-edu" class="tab" style="padding:14px;">
-    <div class="card" style="max-width:100%;">
-      <h3 style="color:var(--gold); margin-bottom:8px;">🎓 Akademi VIP (Лицеи и ВУЗы)</h3>
-      <input type="text" id="edu-city" placeholder="Укажите город (например: İstanbul)" />
-      <input type="text" id="edu-school" placeholder="Укажите лицей или университет" />
-      <input type="text" id="edu-major" placeholder="Укажите класс, факультет и курс" />
-      <button class="btn" onclick="startAiLesson()">Начать обучение с ИИ-Репетитором</button>
-      <div id="tutor-box" style="display:none; margin-top:10px; padding:10px; background:#041c16; border-radius:10px; border:1px solid var(--gold); font-size:13px;"></div>
-    </div>
-  </div>
-
+  <!-- ВКЛАДКА 4: БИЗНЕС И ПРОФИЛЬ -->
   <div id="tab-biz" class="tab" style="padding:14px;">
     <div class="card" style="max-width:100%;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -137,7 +156,7 @@
       <div style="background:rgba(212,175,55,0.12); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; font-size:13px;">
         👑 VIP (3 дня бесплатно) • Рекламный баланс: <strong id="ad-bal-display" style="color:var(--gold);">0 ₺</strong>
       </div>
-      <button class="btn" onclick="openModal('modal-biz')">🤝 Стать партнёром / Мой Бизнес-кабинет</button>
+      <button class="btn" onclick="openModal('modal-biz')">🤝 Регистрация бизнеса / Мой Кабинет</button>
       <button class="btn btn-sec" onclick="openModal('modal-qr-pc')">💻 Подключить компьютер (QR)</button>
     </div>
 
@@ -150,190 +169,209 @@
 
   <nav>
     <button class="nav-btn active" onclick="switchTab('chats',this)"><span style="font-size:19px;">💬</span><b>Чаты</b></button>
+    <button class="nav-btn" onclick="switchTab('vip-hub',this)"><span style="font-size:19px;">👑</span><b>VIP Канал</b></button>
     <button class="nav-btn" onclick="switchTab('services',this)"><span style="font-size:19px;">🚀</span><b>Сервисы</b></button>
-    <button class="nav-btn" onclick="switchTab('edu',this)"><span style="font-size:19px;">🎓</span><b>Akademi</b></button>
     <button class="nav-btn" onclick="switchTab('biz',this)"><span style="font-size:19px;">💼</span><b>Бизнес</b></button>
   </nav>
 </div>
 
-<!-- ЛИЧНЫЙ ЧАТ 1-НА-1 -->
+<!-- ЛИЧНЫЙ ЧАТ -->
 <div id="modal-chat" class="sub-modal turkish-bg">
   <header>
     <div style="display:flex; align-items:center; gap:8px;">
       <button class="icon-btn" onclick="closeModal('modal-chat')">←</button>
-      <div>
-        <div id="peer-title" style="font-weight:700; color:var(--gold); font-size:15px;">Чат</div>
-        <div id="peer-sub" style="font-size:11px; color:var(--mut);">Приватный чат</div>
-      </div>
+      <div><div id="peer-title" style="font-weight:700; color:var(--gold); font-size:15px;">Чат</div><div id="peer-sub" style="font-size:11px; color:var(--mut);">Приватно</div></div>
     </div>
     <div style="display:flex; gap:5px;">
-      <button class="icon-btn" id="timer-btn" onclick="toggleSelfDestruct()" title="Автоудаление 15с">⏱</button>
+      <button class="icon-btn" onclick="toggleSelfDestruct()" title="Автоудаление 15с">⏱</button>
       <button class="icon-btn" onclick="hideCurrentPeer()" title="Скрыть под PIN">🔐</button>
-      <button class="icon-btn" onclick="showToast('📹 HD Видеозвонок')">📹</button>
     </div>
   </header>
-  <div class="ai-tools">
-    <button class="ai-btn" onclick="aiAction('translate')">🌐 Перевод</button>
-    <button class="ai-btn" onclick="aiAction('summary')">📝 Сводка</button>
-    <button class="ai-btn" onclick="aiAction('reply')">🤖 Умный ответ</button>
-  </div>
   <div id="messages-list"></div>
   <div id="sticker-drawer" class="drawer"></div>
   <div class="bar">
     <button class="icon-btn" onclick="toggleDrawer('sticker-drawer')">🎭</button>
-    <input type="text" id="msg-input" placeholder="Написать сообщение..." onkeypress="if(event.key==='Enter') sendPrivate()" />
+    <input type="text" id="msg-input" placeholder="Сообщение..." onkeypress="if(event.key==='Enter') sendPrivate()" />
     <button class="icon-btn" style="background:var(--gold); color:#041c16;" onclick="sendPrivate()">➤</button>
   </div>
 </div>
 
-<!-- ПАРТНЁРСКИЙ КАБИНЕТ (САМОСТОЯТЕЛЬНАЯ РЕГИСТРАЦИЯ + ДОГОВОР + КАТАЛОГ) -->
-<div id="modal-biz" class="sub-modal">
-  <header>
-    <button class="icon-btn" onclick="closeModal('modal-biz')">←</button>
-    <strong style="color:var(--gold);">🤝 Регистрация бизнеса и Договор</strong>
-    <div style="width:40px;"></div>
-  </header>
+<!-- ТАКСИ С GPS KONUM И БИРЖЕЙ ВОДИТЕЛЕЙ -->
+<div id="modal-taxi" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-taxi')">←</button><strong style="color:var(--gold);">🚕 Такси (GPS Konum)</strong><div style="width:40px;"></div></header>
   <div style="padding:14px; overflow-y:auto; flex:1;">
     <div class="card" style="max-width:100%;">
-      <input type="text" id="biz-name" placeholder="Название заведения / компании (заполните сами)" />
-      <select id="biz-cat">
-        <option value="">-- Выберите тип бизнеса --</option>
-        <option value="Кафе / Ресторан (Комиссия с заказов)">Кафе / Ресторан (Автосписание с заказов)</option>
-        <option value="Салон красоты (Предоплата в месяц)">Салон красоты (Месячная предоплата / Реклама)</option>
-        <option value="Услуги / Мастер / Такси">Услуги / Мастер / Такси</option>
-      </select>
-      <input type="text" id="biz-addr" placeholder="Город и район (например: İstanbul, Gaziosmanpaşa)" />
-      <input type="text" id="biz-hours" placeholder="График работы (например: 09:00 - 23:00)" />
-      <input type="text" id="biz-tax" placeholder="Vergi No / TCKN (Налоговый номер)" />
-      <input type="text" id="biz-iban" placeholder="TR... (Ваш IBAN для выплат и расчётов)" />
-
-      <div class="contract-box" id="contract-preview">
-        <strong>ELEKTRONİK İŞ ORTAKLIĞI SÖZLEŞMESİ (Партнёрский договор BASWOR):</strong><br>
-        1. Заведения общепита оплачивают комиссию автоматически с каждого выполненного заказа.<br>
-        2. Салоны красоты и рекламодатели вносят предоплату за месяц вперёд или пополняют рекламный баланс.<br>
-        3. Подтверждая анкету, партнёр подписывает договор в электронном виде.
+      <button class="btn btn-sec" style="margin-top:0; margin-bottom:10px; border-color:var(--gold); color:var(--gold);" onclick="detectKonum('taxi-from')">📍 Konumumu Bul (Определить моё место по GPS)</button>
+      <input type="text" id="taxi-from" placeholder="Откуда (или нажмите кнопку GPS выше)" />
+      <input type="text" id="taxi-to" placeholder="Куда едем (улица, район, место)" />
+      <button class="btn" onclick="callTaxiReal()">Вызвать такси через BASWOR</button>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btn btn-sec" onclick="openExternalTaxi('uber')">Открыть в Uber</button>
+        <button class="btn btn-sec" onclick="openExternalTaxi('maps')">Маршрут на карте</button>
       </div>
-      <label style="display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:10px; cursor:pointer;">
-        <input type="checkbox" id="biz-agree" style="width:18px; height:18px; margin:0;" />
-        <span>Принимаю условия договора и подключаю автооплату</span>
-      </label>
-      <button class="btn" onclick="saveBiz()">Подписать договор и сохранить</button>
     </div>
+    <h4 style="color:var(--gold); margin:8px 0;">Активные заказы такси (Режим водителя / пассажира):</h4>
+    <div id="rides-list"></div>
+  </div>
+</div>
 
+<!-- АВИАБИЛЕТЫ (РЕАЛЬНЫЙ ПОИСК И ПОКУПКА) -->
+<div id="modal-flight" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-flight')">←</button><strong style="color:var(--gold);">✈️ Авиабилеты</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
     <div class="card" style="max-width:100%;">
-      <h4 style="color:var(--gold); margin-bottom:8px;">📦 Добавить свой товар / блюдо / услугу:</h4>
-      <input type="text" id="new-item-title" placeholder="Название позиции (введите сами)" />
-      <input type="text" id="new-item-price" placeholder="Цена (например: 180 ₺)" />
-      <button class="btn btn-sec" onclick="addCatalogItem()">➕ Добавить в витрину</button>
-      <div id="biz-catalog-list" style="margin-top:10px; font-size:13px;"></div>
-    </div>
-
-    <div class="card" style="max-width:100%;">
-      <h4 style="color:var(--gold); margin-bottom:8px;">📢 Рекламный баланс (Предоплата рекламы):</h4>
-      <input type="number" id="ad-topup-input" placeholder="Сумма пополнения в ₺ (например: 500)" />
-      <button class="btn" onclick="topupAds()">Пополнить баланс рекламы</button>
+      <input type="text" id="fl-from" placeholder="Откуда (например: IST или Istanbul)" />
+      <input type="text" id="fl-to" placeholder="Куда (например: ASB, MOW, AYT)" />
+      <input type="date" id="fl-date" />
+      <button class="btn" onclick="searchRealFlights('aviasales')">Найти и купить билеты (Aviasales)</button>
+      <button class="btn btn-sec" onclick="searchRealFlights('skyscanner')">Проверить цены на Skyscanner</button>
+      <button class="btn btn-sec" onclick="searchRealFlights('thy')">Официальный сайт Turkish Airlines</button>
     </div>
   </div>
 </div>
 
-<!-- ЕДА И ЗАКАЗЫ ПАРТНЁРОВ -->
-<div id="modal-food" class="sub-modal">
-  <header>
-    <button class="icon-btn" onclick="closeModal('modal-food')">←</button>
-    <strong style="color:var(--gold);">🥙 Заведения партнёров</strong>
-    <div style="width:40px;"></div>
-  </header>
+<!-- ВАЛЮТА (USD, USDT, BTC, ЗОЛОТО) И ВРЕМЯ НАМАЗА -->
+<div id="modal-finance" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-finance')">←</button><strong style="color:var(--gold);">💱 Валюта, Крипта и Намаз</strong><div style="width:40px;"></div></header>
   <div style="padding:14px; overflow-y:auto; flex:1;">
+    <div class="card" style="max-width:100%;">
+      <h4 style="color:var(--gold); margin-bottom:8px;">📊 Живой курс (Обновляется онлайн):</h4>
+      <div class="rate-row"><span>🇺🇸 Доллар (USD / TRY):</span><strong id="r-usd" style="color:var(--gold);">Загрузка...</strong></div>
+      <div class="rate-row"><span>🇪🇺 Евро (EUR / TRY):</span><strong id="r-eur" style="color:var(--gold);">Загрузка...</strong></div>
+      <div class="rate-row"><span>💵 Tether (USDT / TRY):</span><strong id="r-usdt" style="color:var(--green);">Загрузка...</strong></div>
+      <div class="rate-row"><span>₿ Bitcoin (BTC / USD):</span><strong id="r-btc" style="color:var(--gold);">Загрузка...</strong></div>
+      <div class="rate-row" style="border:none;"><span>🥇 Золото (1 унция XAU / USD):</span><strong id="r-gold" style="color:var(--gold);">Загрузка...</strong></div>
+    </div>
+
+    <div class="card" style="max-width:100%;">
+      <h4 style="color:var(--gold); margin-bottom:8px;">🕌 Расписание Намаза (Diyanet / Vakit):</h4>
+      <select id="namaz-city" onchange="loadNamazTimes()">
+        <option value="Istanbul">İstanbul</option>
+        <option value="Ankara">Ankara</option>
+        <option value="Izmir">İzmir</option>
+        <option value="Bursa">Bursa</option>
+        <option value="Antalya">Antalya</option>
+        <option value="Ashgabat">Aşgabat</option>
+        <option value="Moscow">Москва</option>
+      </select>
+      <div id="namaz-times-box" style="font-size:14px;">Загрузка расписания...</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAHALLE & İLAN (ОБЪЯВЛЕНИЯ И АРЕНДА) -->
+<div id="modal-mahalle" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-mahalle')">←</button><strong style="color:var(--gold);">🏘️ Mahalle & İlan (Аренда и Вещи)</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
+    <div class="card" style="max-width:100%;">
+      <select id="ad-cat">
+    <option value="Аренда квартиры / комнаты">Аренда квартиры / комнаты</option>
+        <option value="Продажа вещей / техники">Продажа вещей / техники</option>
+        <option value="Услуги / Мастер / Работа">Услуги / Мастер / Работа</option>
+      </select>
+      <input type="text" id="ad-title" placeholder="Заголовок объявления" />
+      <input type="text" id="ad-price" placeholder="Цена (например: 18.000 ₺ / мес)" />
+      <input type="text" id="ad-district" placeholder="Город и район (например: Gaziosmanpaşa)" />
+      <button class="btn" onclick="postMahalleAd()">Опубликовать объявление</button>
+    </div>
+    <div id="mahalle-ads-list"></div>
+  </div>
+</div>
+
+<!-- ЕДА И ЗАКАЗЫ -->
+<div id="modal-food" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-food')">←</button><strong style="color:var(--gold);">🥙 Еда & Заказы</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
+    <div class="card" style="max-width:100%;">
+      <button class="btn btn-sec" style="margin:0 0 8px;" onclick="detectKonum('food-konum')">📍 Указать мой Konum для доставки</button>
+      <input type="text" id="food-konum" placeholder="Адрес / Konum доставки" />
+    </div>
     <div id="partners-food-list"></div>
     <h4 style="color:var(--gold); margin:10px 0;">Статусы заказов:</h4>
     <div id="orders-list"></div>
   </div>
 </div>
 
-<!-- САЛОНЫ КРАСОТЫ ПАРТНЁРОВ -->
+<!-- САЛОНЫ КРАСОТЫ -->
 <div id="modal-beauty" class="sub-modal">
-  <header>
-    <button class="icon-btn" onclick="closeModal('modal-beauty')">←</button>
-    <strong style="color:var(--gold);">💇‍♀️ Салоны красоты партнёров</strong>
-    <div style="width:40px;"></div>
-  </header>
-  <div style="padding:14px; overflow-y:auto; flex:1;" id="partners-beauty-list"></div>
+  <header><button class="icon-btn" onclick="closeModal('modal-beauty')">←</button><strong style="color:var(--gold);">💇‍♀️ Салоны красоты</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
+    <button class="btn" style="margin-bottom:12px;" onclick="closeModal('modal-beauty');switchTab('biz',document.querySelectorAll('.nav-btn')[3]);openModal('modal-biz')">➕ Зарегистрировать свой салон (Договор)</button>
+    <div id="partners-beauty-list"></div>
+  </div>
 </div>
 
-<!-- ТАКСИ -->
-<div id="modal-taxi" class="sub-modal">
-  <header>
-    <button class="icon-btn" onclick="closeModal('modal-taxi')">←</button>
-    <strong style="color:var(--gold);">🚕 Вызов Такси</strong>
-    <div style="width:40px;"></div>
-  </header>
-  <div style="padding:14px;">
+<!-- РЕГИСТРАЦИЯ БИЗНЕСА И ДОГОВОР -->
+<div id="modal-biz" class="sub-modal">
+  <header><button class="icon-btn" onclick="closeModal('modal-biz')">←</button><strong style="color:var(--gold);">🤝 Регистрация бизнеса и Договор</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px; overflow-y:auto; flex:1;">
     <div class="card" style="max-width:100%;">
-      <input type="text" placeholder="Откуда (укажите адрес)" />
-      <input type="text" placeholder="Куда (укажите адрес)" />
-      <button class="btn" onclick="showToast('🚕 Заявка отправлена ближайшим водителям!')">Вызвать такси</button>
+      <input type="text" id="biz-name" placeholder="Название заведения / салона" />
+      <select id="biz-cat">
+        <option value="">-- Выберите направление --</option>
+        <option value="Кафе / Ресторан">Кафе / Ресторан (Автокомиссия с заказов)</option>
+        <option value="Салон красоты">Салон красоты (Предоплата в месяц)</option>
+        <option value="Услуги / Мастер / Водитель">Услуги / Мастер / Водитель</option>
+      </select>
+      <input type="text" id="biz-addr" placeholder="Город и район" />
+      <input type="text" id="biz-hours" placeholder="Часы работы (например: 09:00 - 23:00)" />
+      <input type="text" id="biz-tax" placeholder="Vergi No / TCKN" />
+      <input type="text" id="biz-iban" placeholder="TR... (IBAN счёта)" />
+      <div style="background:rgba(0,0,0,0.4); border:1px dashed var(--gold); border-radius:10px; padding:10px; font-size:11px; color:var(--mut); margin-bottom:10px;">
+        <strong>ELEKTRONİK İŞ ORTAKLIĞI SÖZLEŞMESİ:</strong><br>
+        Кафе оплачивают комиссию с каждого выполненного заказа. Салоны красоты вносят предоплату за месяц вперёд. Подтверждая форму, партнёр подписывает договор.
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:10px;">
+        <input type="checkbox" id="biz-agree" style="width:18px; height:18px; margin:0;" />
+        <span>Принимаю договор и подключаю автооплату</span>
+      </label>
+      <button class="btn" onclick="saveBiz()">Подписать договор и сохранить</button>
+    </div>
+    <div class="card" style="max-width:100%;">
+      <h4 style="color:var(--gold); margin-bottom:8px;">📦 Добавить свой товар / услугу в каталог:</h4>
+      <input type="text" id="new-item-title" placeholder="Название позиции" />
+      <input type="text" id="new-item-price" placeholder="Цена (например: 200 ₺)" />
+      <button class="btn btn-sec" onclick="addCatalogItem()">➕ Добавить</button>
+      <div id="biz-catalog-list" style="margin-top:8px; font-size:13px;"></div>
     </div>
   </div>
 </div>
 
-<div id="modal-flight" class="sub-modal">
-  <header>
-    <button class="icon-btn" onclick="closeModal('modal-flight')">←</button>
-    <strong style="color:var(--gold);">✈️ Авиабилеты & QR</strong>
-    <div style="width:40px;"></div>
-  </header>
-  <div style="padding:14px;">
-    <div class="card" style="max-width:100%;">
-      <input type="text" placeholder="Откуда (город вылета)" />
-      <input type="text" placeholder="Куда (город прилёта)" />
-      <button class="btn" onclick="showToast('✈️ Поиск рейсов и оформление QR-билета')">Найти билеты</button>
-    </div>
-  </div>
-</div>
-
+<!-- СВЯЗАТЬ С ПК -->
 <div id="modal-qr-pc" class="sub-modal">
-  <header>
-    <button class="icon-btn" onclick="closeModal('modal-qr-pc')">←</button>
-    <strong style="color:var(--gold);">💻 Связать с компьютером</strong>
-    <div style="width:40px;"></div>
-  </header>
-  <div style="padding:14px;">
-    <div class="card" style="max-width:100%;">
-      <input type="text" id="qr-input" placeholder="BASWOR-XXXXXX" />
-      <button class="btn" onclick="approveQR()">Подтвердить вход</button>
-    </div>
-  </div>
+  <header><button class="icon-btn" onclick="closeModal('modal-qr-pc')">←</button><strong style="color:var(--gold);">💻 Связать с компьютером</strong><div style="width:40px;"></div></header>
+  <div style="padding:14px;"><div class="card" style="max-width:100%;">
+    <input type="text" id="qr-input" placeholder="BASWOR-XXXXXX" />
+    <button class="btn" onclick="approveQR()">Подтвердить вход</button>
+  </div></div>
 </div>
 
 <script>
 const socket = io();
-let currentUser = null, allContacts = [], allPartners = [], activePeer = null, stickersList = [], currentFilter = 'all', vaultUnlocked = false, selfDestructMode = false;
+let currentUser = null, allContacts = [], allPartners = [], activePeer = null, stickersList = [], currentFilter = 'all', vaultUnlocked = false, selfDestructMode = false, lastGpsCoords = '';
 
 function setLanguage(l) { localStorage.setItem('baswor_lang', l); }
-
 window.onload = () => {
   const e = localStorage.getItem('baswor_email'), n = localStorage.getItem('baswor_name');
   if (e) socket.emit('login_email', { email: e, name: n });
 };
 
 function loginWithEmail() {
-  const email = document.getElementById('login-email').value.trim();
-  const name = document.getElementById('login-name').value.trim();
+  const email = document.getElementById('login-email').value.trim(), name = document.getElementById('login-name').value.trim();
   if (!email) return showToast('Введите Email!');
   localStorage.setItem('baswor_email', email); localStorage.setItem('baswor_name', name);
   socket.emit('login_email', { email, name });
 }
-
 function requestDesktopQR() { socket.emit('request_qr'); }
 socket.on('qr_generated', ({ qrToken }) => { document.getElementById('qr-box').style.display = 'block'; document.getElementById('qr-code-text').innerText = qrToken; });
 socket.on('qr_authorized', ({ email, name }) => { localStorage.setItem('baswor_email', email); localStorage.setItem('baswor_name', name); socket.emit('login_email', { email, name }); });
 function approveQR() { const t = document.getElementById('qr-input').value; if (t) { socket.emit('approve_qr', { qrToken: t }); closeModal('modal-qr-pc'); } }
 
-socket.on('login_success', ({ user, stickers, contacts, partners, orders }) => {
+socket.on('login_success', ({ user, stickers, contacts, partners, orders, rides, ads }) => {
   currentUser = user; stickersList = stickers; allContacts = contacts; allPartners = partners || [];
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'flex';
-  updateUserUI(); renderContacts(); renderPartners(); renderOrders(orders);
+  updateUserUI(); renderContacts(); renderPartners(); renderOrders(orders); renderRides(rides); renderAds(ads);
 });
 
 socket.on('user_updated', (u) => { currentUser = u; updateUserUI(); renderContacts(); });
@@ -347,7 +385,6 @@ function updateUserUI() {
   const badge = document.getElementById('user-badge');
   if (currentUser.isVip) { badge.style.display = 'inline-block'; badge.innerText = currentUser.isOwner ? '👑 OWNER VIP' : '👑 VIP'; }
   if (currentUser.isOwner) document.getElementById('owner-panel').style.display = 'block';
-
   const bp = currentUser.bizProfile || {};
   document.getElementById('biz-name').value = bp.bizName || '';
   document.getElementById('biz-cat').value = bp.category || '';
@@ -356,82 +393,37 @@ function updateUserUI() {
   document.getElementById('biz-tax').value = bp.taxNo || '';
   document.getElementById('biz-iban').value = bp.iban || '';
   document.getElementById('biz-agree').checked = Boolean(bp.contractSigned);
-  document.getElementById('ad-bal-display').innerText = (bp.adBalance || 0) + ' ₺';
-
-  document.getElementById('sticker-drawer').innerHTML = stickersList.map(s => `<div class="d-item" onclick="sendSticker('${s.id}')"><div style="font-size:22px;">${s.emoji}</div>${s.text.split('(')[0]}</div>`).join('');
+  document.getElementById('sticker-drawer').innerHTML = stickersList.map(s => `<div class="d-item" onclick="sendSticker('${s.id}')"><div style="font-size:22px;">${s.emoji}</div>${s.text}</div>`).join('');
   const cat = bp.catalog || [];
-  document.getElementById('biz-catalog-list').innerHTML = cat.length ? cat.map(c => `<div style="padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);">📌 <strong>${c.title}</strong> — <span style="color:var(--gold);">${c.price}</span></div>`).join('') : 'Пока пусто — добавьте первую позицию выше';
+  document.getElementById('biz-catalog-list').innerHTML = cat.map(c => `<div style="padding:5px 0;">📌 <strong>${c.title}</strong> — <span style="color:var(--gold);">${c.price}</span></div>`).join('');
 }
 
-function renderPartners() {
-  const foodBox = document.getElementById('partners-food-list');
-  const beautyBox = document.getElementById('partners-beauty-list');
-  const foodPartners = allPartners.filter(p => (p.category || '').includes('Кафе'));
-  const beautyPartners = allPartners.filter(p => (p.category || '').includes('Салон'));
-
-  foodBox.innerHTML = foodPartners.length ? foodPartners.map(p => `<div class="card" style="max-width:100%;"><h4 style="color:var(--gold);">${p.bizName}</h4><p style="font-size:12px;color:var(--mut);margin:4px 0;">${p.address} • ${p.hours}</p>${p.catalog.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><span>${i.title} (${i.price})</span><button class="ai-btn" style="max-width:110px;" onclick="orderFood('${i.title}','${i.price}','${p.bizName}')">Заказать</button></div>`).join('')}</div>`).join('') : '<div class="card" style="max-width:100%;font-size:13px;color:var(--mut);">Пока нет зарегистрированных кафе. Зарегистрируйте своё заведение во вкладке «Бизнес»!</div>';
-
-  beautyBox.innerHTML = beautyPartners.length ? beautyPartners.map(p => `<div class="card" style="max-width:100%;"><h4 style="color:var(--gold);">${p.bizName}</h4><p style="font-size:12px;color:var(--mut);margin:4px 0;">${p.address} • ${p.hours}</p><button class="btn" style="margin-top:8px;" onclick="openChatWith('${p.email}','${p.bizName}')">Записаться в чат</button></div>`).join('') : '<div class="card" style="max-width:100%;font-size:13px;color:var(--mut);">Пока нет зарегистрированных салонов красоты. Владельцы салонов могут зарегистрироваться сами во вкладке «Бизнес»!</div>';
+function askAkademiAI() {
+  const city = document.getElementById('edu-city').value.trim() || 'İstanbul';
+  const school = document.getElementById('edu-school').value.trim() || 'Üniversite';
+  const major = document.getElementById('edu-major').value.trim() || 'Genel';
+  const question = document.getElementById('edu-question').value.trim();
+  if (!question) return showToast('Напишите вопрос или тему!');
+  const box = document.getElementById('akademi-answer');
+  box.style.display = 'block'; box.innerText = '⏳ ИИ-Профессор готовит разбор...';
+  socket.emit('ask_akademi_ai', { city, school, major, question });
 }
+socket.on('akademi_reply', ({ answer }) => { const b = document.getElementById('akademi-answer'); b.style.display = 'block'; b.innerText = answer; });
 
-function saveBiz() {
-  if (!document.getElementById('biz-agree').checked) return showToast('Поставьте галочку согласия с договором!');
-  socket.emit('save_biz_profile', {
-    bizName: document.getElementById('biz-name').value.trim(),
-    category: document.getElementById('biz-cat').value,
-    address: document.getElementById('biz-addr').value.trim(),
-    hours: document.getElementById('biz-hours').value.trim(),
-    taxNo: document.getElementById('biz-tax').value.trim(),
-    iban: document.getElementById('biz-iban').value.trim(),
-    contractSigned: true
-  });
+function askDocAI() {
+  const docType = document.getElementById('doc-type').value;
+  const details = document.getElementById('doc-details').value.trim();
+  if (!details) return showToast('Опишите детали документа!');
+  const box = document.getElementById('doc-answer');
+  box.style.display = 'block'; box.innerText = '⏳ Составляю документ...';
+  socket.emit('ask_doc_ai', { docType, details });
 }
+socket.on('doc_reply', ({ answer }) => { const b = document.getElementById('doc-answer'); b.style.display = 'block'; b.innerText = answer; });
 
-function addCatalogItem() {
-  const title = document.getElementById('new-item-title').value.trim();
-  const price = document.getElementById('new-item-price').value.trim();
-  if (!title || !price) return showToast('Введите название и цену!');
-  socket.emit('add_catalog_item', { title, price });
-  document.getElementById('new-item-title').value = '';
-  document.getElementById('new-item-price').value = '';
-}
-
-function topupAds() {
-  const amount = document.getElementById('ad-topup-input').value;
-  if (!amount || amount <= 0) return showToast('Введите сумму!');
-  socket.emit('topup_ad_balance', { amount });
-  document.getElementById('ad-topup-input').value = '';
-}
-
-function setFilter(f, el) { currentFilter = f; vaultUnlocked = false; document.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); renderContacts(); }
-function openVault() {
-  const pin = prompt('Введите PIN-код сейфа (по умолчанию 1234):');
-  if (pin === (currentUser.secretPin || '1234')) { vaultUnlocked = true; showToast('🔓 Секретный сейф открыт'); renderContacts(); }
-  else if (pin !== null) showToast('❌ Неверный PIN-код');
-}
-function openAddContact() {
-  const target = prompt('Введите Email собеседника:');
-  if (target && target.includes('@')) openChatWith(target.trim().toLowerCase(), target.split('@')[0]);
-}
-
-function renderContacts() {
-  const q = (document.getElementById('chat-search').value || '').toLowerCase();
-  const box = document.getElementById('contacts-list');
-  const hidden = currentUser.hiddenPeers || [];
-  const filtered = allContacts.filter(c => {
-    const isHidden = hidden.includes(c.email);
-    if (vaultUnlocked) return isHidden;
-    if (isHidden) return false;
-    if (currentFilter === 'vip' && !c.isVip) return false;
-    if (currentFilter === 'biz' && (!c.bizProfile || !c.bizProfile.contractSigned)) return false;
-    if (q && !c.name.toLowerCase().includes(q) && !c.email.includes(q)) return false;
-    return true;
-  });
-  if (!filtered.length) { box.innerHTML = `<div style="padding:30px; text-align:center; color:var(--mut); font-size:13px;">${vaultUnlocked ? 'В сейфе пусто' : 'Нажмите ➕ вверху справа, чтобы написать по Email'}</div>`; return; }
+function detectKonum(inputId) {
+  if (!navigator.geolocation) return showToast('GPS не поддерживается');
+  showToast('📡 Определяю GPS Konum...');
 </script>
 </body>
 </html>
-
-
-
 
