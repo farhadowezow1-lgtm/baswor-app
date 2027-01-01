@@ -1,635 +1,1168 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BASWOR • Zümrüt</title>
+  <meta name="theme-color" content="#041c16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>BASWOR ZÜMRÜT</title>
+  <link rel="manifest" href="/manifest.json" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    :root { --bg: #041c16; --card: #08382c; --gold: #d4af37; --line: rgba(212,175,55,0.28); --txt: #f4f9f7; --mut: #9ec2b7; --green: #19c37d; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: radial-gradient(circle at 20% 15%, #0c4d3c 0%, #041c16 65%); color: var(--txt); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-    #auth-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
-    .mini-select { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--gold); font-weight: 700; margin-bottom: 14px; outline: none; }
-    .logo { width: 74px; height: 74px; border-radius: 20px; background: #0b4a3a; border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 10px; }
-    h1 { font-size: 24px; color: var(--gold); }
-    .trial { padding: 5px 15px; border-radius: 20px; border: 1px solid var(--gold); background: rgba(212,175,55,0.15); color: var(--gold); font-size: 12px; font-weight: 700; margin: 8px 0 14px; }
-    .card { width: 100%; max-width: 420px; background: rgba(8,56,44,0.94); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
-    input, select, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px; margin-bottom: 8px; outline: none; }
-    .btn { width: 100%; padding: 11px; border-radius: 10px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; background: linear-gradient(135deg, #d4af37, #b58e22); color: #041c16; }
-    .btn-sec { background: rgba(255,255,255,0.08); color: var(--txt); border: 1px solid rgba(255,255,255,0.15); margin-top: 7px; }
-    #app-screen { display: none; flex-direction: column; height: 100dvh; }
-    header { background: var(--card); padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
-    .vip-pill { font-size: 10px; padding: 3px 8px; border-radius: 12px; background: var(--gold); color: #041c16; font-weight: 800; }
-    .chips { display: flex; gap: 6px; padding: 8px 12px; background: #05261e; overflow-x: auto; }
-    .chip { padding: 5px 12px; border-radius: 16px; font-size: 12px; background: rgba(255,255,255,0.06); color: var(--mut); cursor: pointer; white-space: nowrap; }
-    .chip.active { background: rgba(212,175,55,0.2); color: var(--gold); border: 1px solid var(--gold); font-weight: 700; }
-    .tab { flex: 1; overflow-y: auto; display: none; flex-direction: column; }
-    .tab.active { display: flex; }
-    .chat-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
-    .avatar { width: 44px; height: 44px; border-radius: 50%; background: #0e614c; border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--gold); position: relative; flex-shrink: 0; }
-    .dot-on { width: 10px; height: 10px; border-radius: 50%; background: var(--green); position: absolute; bottom: 0; right: 0; }
-    .ai-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gold); background: rgba(212,175,55,0.12); color: var(--gold); font-size: 11px; font-weight: 700; cursor: pointer; }
-    #messages-list { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 14px; background: var(--card); align-self: flex-start; }
-    .msg.mine { background: #0e614c; align-self: flex-end; }
-    .bar { display: flex; gap: 6px; padding: 8px; background: var(--card); border-top: 1px solid var(--line); }
-    .bar input { margin: 0; flex: 1; }
-    .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--gold); font-size: 16px; cursor: pointer; flex-shrink: 0; }
-    .drawer { display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; background: #05241c; }
-    .d-item { background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; cursor: pointer; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
-    .s-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px; cursor: pointer; }
-    .s-card h3 { font-size: 14px; color: var(--gold); margin: 5px 0 3px; }
-    .s-card p { font-size: 11px; color: var(--mut); }
-    .sub-modal { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 50; flex-direction: column; }
-    .sub-modal.open { display: flex; }
-    .ai-output { margin-top: 10px; padding: 11px; background: #031510; border: 1px solid var(--gold); border-radius: 10px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; max-height: 240px; overflow-y: auto; }
-    .rate-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
-    nav { display: flex; background: #031712; border-top: 1px solid var(--line); padding: 6px 0; }
-    .nav-btn { flex: 1; background: none; border: none; color: var(--mut); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
-    .nav-btn.active { color: var(--gold); font-weight: 700; }
-    #toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #041c16; padding: 8px 16px; border-radius: 18px; font-weight: 700; font-size: 12px; display: none; z-index: 999; }
+    :root {
+      --bg-deep: #041c16;
+      --bg-card: #08382c;
+      --bg-panel: #062920;
+      --gold: #d4af37;
+      --gold-light: #f3d979;
+      --gold-dim: rgba(212, 175, 55, 0.25);
+      --text-main: #f4f7f5;
+      --text-muted: #9ec2b7;
+      --danger: #e74c3c;
+      --success: #2ecc71;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg-deep); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
+    .gold-text { color: var(--gold); }
+
+    .btn {
+      background: linear-gradient(135deg, var(--gold), #b59024);
+      color: #041c16; border: none; border-radius: 12px; padding: 11px 15px;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.12s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-outline {
+      background: transparent; color: var(--gold); border: 1px solid var(--gold);
+      border-radius: 12px; padding: 9px 13px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn-dark {
+      background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--gold-dim);
+      border-radius: 10px; padding: 8px 11px; font-size: 12px; cursor: pointer;
+    }
+    input, select, textarea {
+      width: 100%; background: var(--bg-deep); color: var(--text-main);
+      border: 1px solid var(--gold-dim); border-radius: 11px; padding: 10px 12px;
+      font-size: 14px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+
+    /* Экран входа */
+    #authScreen {
+      position: fixed; inset: 0; background: radial-gradient(circle at top, #0b4a3a, var(--bg-deep) 75%);
+      z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .auth-box {
+      width: 100%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--gold);
+      border-radius: 22px; padding: 24px 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.6); text-align: center;
+    }
+    .emblem {
+      width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--gold), #8c6d16); color: #041c16;
+      display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900;
+    }
+
+    /* Шапка */
+    header {
+      background: var(--bg-panel); border-bottom: 1px solid var(--gold-dim);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: var(--gold); }
+    .badge-vip {
+      background: linear-gradient(90deg, var(--gold), var(--gold-light)); color: #041c16;
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 20px;
+    }
+    .badge-free {
+      background: rgba(255,255,255,0.12); color: var(--text-muted);
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 7px; }
+    .icon-btn {
+      background: var(--bg-card); border: 1px solid var(--gold-dim); color: var(--gold);
+      width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 15px;
+    }
+
+    main { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--bg-card); border: 1px solid var(--gold-dim); border-radius: 16px; padding: 13px; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--gold); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Истории наверху чатов */
+    .stories-bar {
+      display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; border-bottom: 1px solid var(--gold-dim); margin-bottom: 10px;
+    }
+    .story-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; width: 62px;
+    }
+    .story-ring {
+      width: 54px; height: 54px; border-radius: 50%; padding: 2px;
+      background: linear-gradient(135deg, var(--gold), var(--success));
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-avatar {
+      width: 100%; height: 100%; border-radius: 50%; background: var(--bg-deep);
+      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--gold);
+    }
+    .story-name { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; }
+
+    /* Чат */
+    .chat-list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px; border-radius: 12px; background: var(--bg-deep); border: 1px solid var(--gold-dim);
+      margin-bottom: 8px; cursor: pointer;
+    }
+    .chat-window { display: flex; flex-direction: column; height: calc(100dvh - 135px); }
+    .messages-box {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; background: var(--bg-deep); border-radius: 14px; border: 1px solid var(--gold-dim);
+    }
+    .msg { max-width: 80%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.35; }
+    .msg.me { align-self: flex-end; background: linear-gradient(135deg, #0e5a47, #094233); border: 1px solid var(--gold); }
+    .msg.them { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--gold-dim); }
+    .msg-meta { font-size: 10px; color: var(--text-muted); margin-top: 3px; text-align: right; }
+    .sticker-bar { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
+    .sticker-btn { background: var(--bg-card); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 5px 10px; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+
+    /* Сетка сервисов */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tile-btn {
+      background: var(--bg-deep); border: 1px solid var(--gold-dim); border-radius: 14px;
+      padding: 12px 8px; text-align: center; cursor: pointer; color: var(--text-main);
+      display: flex; flex-direction: column; align-items: center; gap: 5px; transition: 0.12s;
+    }
+    .tile-btn.active, .tile-btn:active { border-color: var(--gold); background: #0a3d30; }
+    .tile-icon { font-size: 24px; }
+    .tile-label { font-size: 12px; font-weight: 600; }
+
+    /* Навигация */
+    nav {
+      background: var(--bg-panel); border-top: 1px solid var(--gold-dim);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px; flex-shrink: 0;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 0;
+    }
+    .nav-item.active { color: var(--gold); }
+    .nav-item span:first-child { font-size: 19px; }
+
+    /* Модальные окна */
+    .modal {
+      position: fixed; inset: 0; background: rgba(2, 12, 9, 0.9); z-index: 950;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-content {
+      width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--gold); border-radius: 18px; padding: 18px;
+    }
+    .ai-output {
+      background: var(--bg-deep); border: 1px solid var(--gold-dim); border-radius: 12px;
+      padding: 11px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; margin-top: 10px;
+    }
+    .vip-card-preview {
+      background: linear-gradient(135deg, #041c16, #0d4a3a); border: 2px solid var(--gold);
+      border-radius: 16px; padding: 16px; margin-top: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
   </style>
 </head>
 <body>
-<div id="toast"></div>
 
-<div id="auth-screen">
-  <select id="lang-sel" class="mini-select" onchange="setLanguage(this.value)">
-    <option value="tr">🇹🇷 Türkçe</option>
-    <option value="ru">🇷🇺 Русский</option>
-    <option value="en">🇺🇸 English</option>
-  </select>
-  <div class="logo">💎</div>
-  <h1>BASWOR ZÜMRÜT</h1>
-  <div class="trial" data-i18n="trial">👑 VIP • 3 Gün Ücretsiz</div>
-  <div class="card">
-    <input type="text" id="login-name" data-i18n-ph="namePh" placeholder="Adınız" />
-    <input type="email" id="login-email" data-i18n-ph="emailPh" placeholder="E-posta adresiniz" />
-    <button class="btn" onclick="loginWithEmail()" data-i18n="loginBtn">E-posta ile Giriş Yap →</button>
-    <button class="btn btn-sec" onclick="requestDesktopQR()" data-i18n="qrBtn">💻 Bilgisayardan Giriş (QR)</button>
-    <div id="qr-box" style="display:none; margin-top:10px; padding:10px; background:#041c16; border-radius:10px; border:1px dashed var(--gold);">
-      <div id="qr-code-text" style="font-size:20px; font-weight:800; color:var(--gold);">...</div>
+  <!-- ЭКРАН ВХОДА -->
+  <div id="authScreen">
+    <div class="auth-box">
+      <div class="emblem">💎</div>
+      <h2 class="gold-text" style="margin-bottom:4px;">BASWOR ZÜMRÜT</h2>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">Быстрый мессенджер, Звонки & VIP</p>
+      <div style="display:flex; flex-direction:column; gap:10px; text-align:left;">
+        <select id="langSelect" onchange="setLang(this.value)">
+          <option value="ru">🇷🇺 Русский</option>
+          <option value="tr">🇹🇷 Türkçe</option>
+          <option value="en">🇬🇧 English</option>
+        </select>
+        <input type="text" id="authName" placeholder="Ваше имя / Adınız" />
+        <input type="email" id="authEmail" placeholder="Email (например: ferhat@baswor.tr)" />
+        <button class="btn" onclick="loginUser()">Войти / Giriş Yap</button>
+      </div>
+      <p style="font-size:11px; color:var(--text-muted); margin-top:12px;">
+        Чаты и звонки бесплатно • VIP-функции 3 дня бесплатно!
+      </p>
     </div>
   </div>
-</div>
 
-<div id="app-screen">
+  <!-- ВЕРХНЯЯ ШАПКА -->
   <header>
-    <div style="display:flex; align-items:center; gap:8px; font-weight:800; color:var(--gold); font-size:17px;">
+    <div class="brand">
       <span>💎 BASWOR</span>
-      <span id="user-badge" class="vip-pill" style="display:none;">VIP</span>
+      <span id="vipBadge" class="badge-free">FREE</span>
     </div>
-    <div style="display:flex; gap:6px;">
-      <button class="icon-btn" onclick="openVault()">🔐</button>
-      <button class="icon-btn" onclick="openAddContact()">➕</button>
-    </div>
-  </header>
+    <div class="header-actions">
+    <!-- ВКЛАДКА 3: БИЗНЕС (РЕГИСТРАЦИЯ КАФЕ, САЛОНОВ, УСЛУГ) -->
+    <section id="tab_business" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>🏢 Регистрация бизнеса в BASWOR</span>
+          <span class="badge-vip">PARTNER</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Зарегистрируйте кафе, салон красоты или услуги с электронным договором. Карточка сразу появится в разделе «Сервисы» для просмотра всеми пользователями.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <select id="bizCategory">
+            <option value="food">🍔 Кафе / Ресторан / Доставка еды</option>
+            <option value="beauty">💇‍♀️ Салон красоты / Барбер / Мастер</option>
+            <option value="taxi">🚕 Такси / Частный трансфер</option>
+            <option value="service">🛠️ Ремонт / Услуги / Магазин</option>
+          </select>
+          <input type="text" id="bizName" placeholder="Название заведения или имя мастера" />
+          <input type="text" id="bizDistrict" placeholder="Город и район (например: Стамбул, Пендик)" />
+          <input type="tel" id="bizPhone" placeholder="Телефон / WhatsApp (+90...)" />
+          <textarea id="bizCatalog" rows="3" placeholder="Каталог товаров или услуг с ценами (например: Шашлык - 350 TL, Стрижка - 400 TL)"></textarea>
 
-  <div id="tab-chats" class="tab active">
-    <div style="padding:8px 12px;"><input type="text" id="chat-search" style="margin:0;" data-i18n-ph="searchPh" placeholder="🔍 Ara..." oninput="renderContacts()" /></div>
-    <div class="chips">
-      <div class="chip active" onclick="setFilter('all', this)" data-i18n="fAll">Tümü</div>
-      <div class="chip" onclick="setFilter('vip', this)">👑 VIP</div>
-      <div class="chip" onclick="setFilter('biz', this)" data-i18n="fBiz">💼 İşletmeler</div>
-      <div class="chip" onclick="openVault()" data-i18n="fVault">🔐 Gizli (PIN)</div>
-    </div>
-    <div id="contacts-list" style="flex:1; overflow-y:auto;"></div>
-  </div>
-
-  <div id="tab-vip-hub" class="tab" style="padding:14px;">
-    <div class="card" style="max-width:100%; border-color:var(--gold);">
-      <h3 style="color:var(--gold); margin-bottom:6px;" data-i18n="eduT">🎓 Akademi VIP (Lise & Üniversite)</h3>
-      <input type="text" id="edu-city" data-i18n-ph="eduCityPh" placeholder="Şehir (İstanbul, Ankara...)" />
-      <input type="text" id="edu-school" data-i18n-ph="eduSchPh" placeholder="Üniversite veya Lise adı" />
-      <input type="text" id="edu-major" data-i18n-ph="eduMajPh" placeholder="Bölüm / Sınıf" />
-      <textarea id="edu-question" rows="2" data-i18n-ph="eduQPh" placeholder="Ders konusu veya sınav sorusu..."></textarea>
-      <button class="btn" onclick="askAkademiAI()" data-i18n="eduBtn">AI Profesör ile Başla</button>
-      <div id="akademi-answer" class="ai-output" style="display:none;"></div>
-    </div>
-    <div class="card" style="max-width:100%; border-color:var(--gold);">
-      <h3 style="color:var(--gold); margin-bottom:6px;" data-i18n="docT">📄 Belge & Dilekçe Asistanı (VIP)</h3>
-      <select id="doc-type"><option value="Resmi Dilekçe">Resmi Dilekçe</option><option value="Kira Sözleşmesi">Kira Sözleşmesi</option><option value="Hizmet Sözleşmesi">Hizmet Sözleşmesi</option></select>
-      <textarea id="doc-details" rows="2" data-i18n-ph="docPh" placeholder="Belge detaylarını yazın..."></textarea>
-      <button class="btn" onclick="askDocAI()" data-i18n="docBtn">Belge Oluştur</button>
-    <div id="doc-answer" class="ai-output" style="display:none;"></div>
-    </div>
-  </div>
-
-  <div id="tab-services" class="tab">
-    <div class="grid">
-      <div class="s-card" onclick="openModal('modal-taxi')"><div>🚕</div><h3 data-i18n="sTaxi">Taksi</h3><p data-i18n="sTaxiD">GPS Konum & Hızlı Çağrı</p></div>
-      <div class="s-card" onclick="openModal('modal-flight')"><div>✈️</div><h3 data-i18n="sFly">Uçak Bileti</h3><p data-i18n="sFlyD">Uçuş arama ve bilet alma</p></div>
-      <div class="s-card" onclick="openModal('modal-food')"><div>🥙</div><h3 data-i18n="sFood">Yemek</h3><p data-i18n="sFoodD">Restoranlar ve sipariş</p></div>
-      <div class="s-card" onclick="openModal('modal-beauty')"><div>💇‍♀️</div><h3 data-i18n="sBeau">Güzellik Salonu</h3><p data-i18n="sBeauD">Salon kaydı ve randevu</p></div>
-      <div class="s-card" onclick="openModal('modal-mahalle')"><div>🏘️</div><h3 data-i18n="sMah">Mahalle & İlan</h3><p data-i18n="sMahD">Kiralık, eşya ve ilanlar</p></div>
-      <div class="s-card" onclick="openFinanceAndNamaz()"><div>💱</div><h3 data-i18n="sFin">Döviz & Namaz</h3><p data-i18n="sFinD">USD, USDT, BTC, Altın & Vakit</p></div>
-    </div>
-  </div>
-
-  <div id="tab-biz" class="tab" style="padding:14px;">
-    <div class="card" style="max-width:100%;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <h3 id="profile-name" style="color:var(--gold);">Profil</h3>
-        <span id="profile-username" style="font-size:12px; color:var(--mut);"></span>
+          <div style="background:var(--bg-deep); border:1px solid var(--gold-dim); border-radius:10px; padding:10px; font-size:11px; color:var(--text-muted);">
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="bizContract" style="width:auto; margin-top:2px;" />
+              <span>Я принимаю электронный договор партнёра BASWOR ZÜMRÜT и подтверждаю достоверность данных.</span>
+            </label>
+          </div>
+          <button class="btn" onclick="registerBusiness()">✅ Подписать договор и опубликовать</button>
+        </div>
       </div>
-      <p id="profile-email" style="font-size:12px; color:var(--mut); margin-bottom:10px;"></p>
-      <div style="background:rgba(212,175,55,0.12); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; font-size:13px;">
-        👑 <span data-i18n="trial">VIP (3 Gün Ücretsiz)</span>
+
+      <div class="card" style="margin-top:10px;">
+        <div class="card-title"><span>📋 Зарегистрированные партнёры</span></div>
+        <div id="myBusinessesList"></div>
       </div>
-      <button class="btn" onclick="openModal('modal-biz')" data-i18n="bizRegBtn">🤝 İşletme Kaydı & Sözleşme</button>
-      <button class="btn btn-sec" onclick="openModal('modal-qr-pc')" data-i18n="qrBtn">💻 Bilgisayarı Bağla (QR)</button>
-    </div>
+    </section>
 
-    <div id="owner-panel" class="card" style="max-width:100%; display:none; border:2px solid var(--gold);">
-      <h4 style="color:var(--gold); margin-bottom:8px;">👑 Owner Super Admin</h4>
-      <input type="email" id="vip-target-email" placeholder="Email" />
-      <button class="btn" onclick="grantVip()">Ücretsiz VIP Ver / Kaldır</button>
-    </div>
-  </div>
+    <!-- ВКЛАДКА 4: VIP-КАНАЛ (АКТИВАЦИЯ 3 ДНЯ + ПРОСМОТР ВУЗОВ + VIP-ИНСТРУМЕНТЫ) -->
+    <section id="tab_vip" class="hidden">
+      <!-- Баннер активации VIP -->
+      <div class="card" style="border-color: var(--gold);">
+        <div class="card-title">
+          <span>👑 VIP ZÜMRÜT Клуб</span>
+          <span id="vipStatusTag" class="badge-vip">3 ДНЯ БЕСПЛАТНО</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-main); line-height:1.45; margin-bottom:10px;">
+          <b>Бесплатно:</b> Чаты, Истории, скоростные Аудио/Видеозвонки, 3 вызова такси и просмотр каталогов.<br>
+          <b>Только в VIP:</b>
+          <br>• 🎓 Подача анкет в лицеи/ВУЗы Турции, ИИ-Профессор и подготовка к экзаменам
+          <br>• 🚕 Безлимитный заказ такси, еды, запись в салоны и покупка билетов
+          <br>• 📄 Генератор официальных заявлений (Dilekçe)
+          <br>• 💳 Золотая цифровая VIP-визитка и 🔒 Скрытый сейф (PIN 1234)
+        </p>
+        <div id="vipActivateBox">
+          <button class="btn" style="width:100%;" onclick="activateFreeTrial()">
+            ✨ Активировать VIP (3 дня бесплатно)
+          </button>
+        </div>
+      </div>
 
+      <!-- Плитки VIP-инструментов -->
+      <div class="grid-2" style="margin-top:10px;">
+        <button class="tile-btn active" id="vtile_study" onclick="switchVipTool('study')">
+          <span class="tile-icon">🎓</span>
+          <span class="tile-label">Учёба, Лицеи & ВУЗы</span>
+        </button>
+        <button class="tile-btn" id="vtile_dilekce" onclick="switchVipTool('dilekce')">
+          <span class="tile-icon">📄</span>
+          <span class="tile-label">Документы Dilekçe 🔒</span>
+        </button>
+        <button class="tile-btn" id="vtile_card" onclick="switchVipTool('card')">
+          <span class="tile-icon">💳</span>
+          <span class="tile-label">VIP-Визитка 🔒</span>
+        </button>
+        <button class="tile-btn" id="vtile_ai" onclick="switchVipTool('ai')">
+          <span class="tile-icon">🤖</span>
+          <span class="tile-label">ИИ-Профессор 🔒</span>
+        </button>
+      </div>
+
+      <!-- 4.1 УЧЁБА, ЛИЦЕИ И ВУЗЫ (ПРОСМОТР БЕСПЛАТНО, АНКЕТА И ИИ — VIP) -->
+      <div id="vip_study" class="card" style="margin-top:10px;">
+        <div class="card-title">
+          <span>🎓 Учёба, Лицеи и ВУЗы Турции</span>
+          <span class="badge-free">Каталог: Бесплатно</span>
+        </div>
+
+        <!-- Бесплатный справочник программ для ознакомления -->
+        <div style="background:var(--bg-deep); border:1px solid var(--gold-dim); border-radius:12px; padding:10px; font-size:12px; margin-bottom:10px;">
+          <b class="gold-text">Доступные направления для просмотра:</b><br>
+          • <b>İstanbul Medipol Üniversitesi:</b> Yapay Zeka Mühendisliği, Tıp, Yazılım (TR/EN)<br>
+          • <b>İTÜ & Yıldız Teknik:</b> Bilgisayar Mühendisliği, Siber Güvenlik<br>
+          • <b>Лицеи Стамбула (Fen / Anadolu Lisesi):</b> 9–12 классы, подготовка к YKS и YÖS<br>
+          • <b>Центры TÖMER:</b> Курсы турецкого языка (A1–C1)
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <select id="studyLevel">
+            <option value="Lise (Лицей / Колледж)">🏫 Лицей (Anadolu / Fen / Meslek Lisesi)</option>
+            <option value="Lisans (Бакалавриат ВУЗ)">🎓 Университет — Бакалавриат (Lisans)</option>
+            <option value="Yüksek Lisans (Магистратура)">📚 Университет — Магистратура (Yüksek Lisans)</option>
+            <option value="TÖMER / Подготовка к экзаменам">🇹🇷 Подготовка к экзаменам YÖS / TÖMER / C1</option>
+          </select>
+          <input type="text" id="studyInstitution" placeholder="Выберите ВУЗ или Лицей (например: Medipol, İTÜ)" />
+          <input type="text" id="studyFaculty" placeholder="Специальность или экзамен (например: ИИ, YÖS)" />
+          <input type="text" id="studyStudentName" placeholder="ФИО абитуриента (для подачи анкеты в VIP)" />
+          <div class="grid-2">
+            <button class="btn" onclick="submitStudyApplication()">📝 Подать анкету 🔒</button>
+            <button class="btn-outline" onclick="askStudyAI()">🤖 ИИ-Экзамены / Ответы 🔒</button>
+          </div>
+          <div id="studyOut" class="ai-output hidden"></div>
+        </div>
+      </div>
+
+      <!-- 4.2 ГЕНЕРАТОР ДОКУМЕНТОВ DILEKÇE (ТОЛЬКО VIP) -->
+      <div id="vip_dilekce" class="card hidden" style="margin-top:10px;">
+        <div class="card-title"><span>📄 Генератор заявлений (Dilekçe)</span><span class="badge-vip">VIP</span></div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <select id="dilekceType">
+            <option value="Göç İdaresi (ВНЖ / Икамет)">Göç İdaresi (Миграционная служба / Икамет)</option>
+            <option value="Üniversite / Lise Başvurusu">Üniversite / Lise (Заявление в ВУЗ или Лицей)</option>
+            <option value="Belediye / Kaymakamlık">Belediye / Kaymakamlık (Муниципалитет)</option>
+            <option value="Banka / İtiraz Dilekçesi">Banka (Заявление / претензия в банк)</option>
+          </select>
+          <textarea id="dilekceDetails" rows="3" placeholder="Опишите суть заявления..."></textarea>
+          <button class="btn" onclick="generateDilekce()">Создать документ 🔒</button>
+          <div id="dilekceOut" class="ai-output hidden"></div>
+        </div>
+      </div>
+
+      <!-- 4.3 ЦИФРОВАЯ VIP-ВИЗИТКА (ТОЛЬКО VIP) -->
+      <div id="vip_card" class="card hidden" style="margin-top:10px;">
+        <div class="card-title"><span>💳 Моя цифровая VIP-визитка</span><span class="badge-vip">VIP</span></div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <input type="text" id="vcName" placeholder="Ваше имя и фамилия" />
+          <input type="text" id="vcRole" placeholder="Деятельность / Услуга" />
+          <input type="tel" id="vcPhone" placeholder="Телефон / WhatsApp (+90...)" />
+          <input type="text" id="vcCity" placeholder="Город / Район" />
+          <button class="btn" onclick="saveVipCard()">Создать VIP-визитку 🔒</button>
+        </div>
+        <div id="vipCardPreview" class="vip-card-preview hidden"></div>
+      </div>
+
+      <!-- 4.4 ИИ-ПРОФЕССОР И ПОДГОТОВКА К ЭКЗАМЕНАМ (ТОЛЬКО VIP) -->
+      <div id="vip_ai" class="card hidden" style="margin-top:10px;">
+        <div class="card-title"><span>🤖 VIP ИИ-Профессор & Экзамены</span><span class="badge-vip">VIP</span></div>
+        <textarea id="aiPrompt" rows="3" placeholder="Задайте вопрос ИИ-профессору, загрузите вопрос экзамена или текст для перевода..."></textarea>
+        <button class="btn" style="margin-top:8px; width:100%;" onclick="askGeneralAI()">Получить ответ от ИИ-Профессора 🔒</button>
+        <div id="aiOut" class="ai-output hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <nav>
-    <button class="nav-btn active" onclick="switchTab('chats',this)"><span style="font-size:19px;">💬</span><b data-i18n="n1">Sohbet</b></button>
-    <button class="nav-btn" onclick="switchTab('vip-hub',this)"><span style="font-size:19px;">👑</span><b data-i18n="n2">VIP Kanal</b></button>
-    <button class="nav-btn" onclick="switchTab('services',this)"><span style="font-size:19px;">🚀</span><b data-i18n="n3">Hizmetler</b></button>
-    <button class="nav-btn" onclick="switchTab('biz',this)"><span style="font-size:19px;">💼</span><b data-i18n="n4">İşletme</b></button>
+    <button class="nav-item active" id="nav_chats" onclick="switchTab('chats')">
+      <span>💬</span>
+      <span>Чаты</span>
+    </button>
+    <button class="nav-item" id="nav_services" onclick="switchTab('services')">
+      <span>🧭</span>
+      <span>Сервисы</span>
+    </button>
+    <button class="nav-item" id="nav_business" onclick="switchTab('business')">
+      <span>🏢</span>
+      <span>Бизнес</span>
+    </button>
+    <button class="nav-item" id="nav_vip" onclick="switchTab('vip')">
+      <span>👑</span>
+      <span>VIP-Канал</span>
+    </button>
   </nav>
-</div>
 
-<div id="modal-chat" class="sub-modal">
-  <header>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <button class="icon-btn" onclick="closeModal('modal-chat')">←</button>
-      <div><div id="peer-title" style="font-weight:700; color:var(--gold); font-size:15px;">Chat</div><div id="peer-sub" style="font-size:11px; color:var(--mut);">E2E</div></div>
+  <!-- МОДАЛЬНОЕ ОКНО: ТРЕБУЕТСЯ VIP -->
+  <div id="vipLockModal" class="modal hidden">
+    <div class="modal-content" style="text-align:center;">
+      <div style="font-size:38px; margin-bottom:6px;">👑</div>
+      <h3 class="gold-text" style="margin-bottom:6px;">Доступно в VIP ZÜMRÜT</h3>
+     <p id="vipLockReason" style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+        В бесплатном режиме доступен только просмотр, чаты, звонки и 3 поездки на такси. Активируйте VIP на 3 дня бесплатно!
+      </p>
+      <button class="btn" style="width:100%; margin-bottom:8px;" onclick="closeModal('vipLockModal'); switchTab('vip');">
+        ✨ Активировать VIP (3 дня бесплатно)
+      </button>
+      <button class="btn-dark" style="width:100%;" onclick="closeModal('vipLockModal')">
+        Продолжить бесплатный просмотр
+      </button>
     </div>
-    <div style="display:flex; gap:5px;">
-      <button class="icon-btn" onclick="toggleSelfDestruct()">⏱</button>
-      <button class="icon-btn" onclick="hideCurrentPeer()">🔐</button>
-    </div>
-  </header>
-  <div id="messages-list"></div>
-  <div id="sticker-drawer" class="drawer"></div>
-  <div class="bar">
-    <button class="icon-btn" onclick="toggleDrawer('sticker-drawer')">🎭</button>
-    <input type="text" id="msg-input" data-i18n-ph="msgPh" placeholder="Mesaj..." onkeypress="if(event.key==='Enter') sendPrivate()" />
-    <button class="icon-btn" style="background:var(--gold); color:#041c16;" onclick="sendPrivate()">➤</button>
   </div>
-</div>
 
-<div id="modal-taxi" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-taxi')">←</button><strong style="color:var(--gold);" data-i18n="sTaxi">🚕 Taksi</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px; overflow-y:auto; flex:1;">
-    <div class="card" style="max-width:100%;">
-      <button class="btn btn-sec" style="margin:0 0 10px; border-color:var(--gold); color:var(--gold);" onclick="detectKonum('taxi-from')" data-i18n="gpsBtn">📍 Konumumu Bul (GPS)</button>
-      <input type="text" id="taxi-from" data-i18n-ph="fromPh" placeholder="Nereden" />
-      <input type="text" id="taxi-to" data-i18n-ph="toPh" placeholder="Nereye" />
-      <button class="btn" onclick="callTaxiReal()" data-i18n="callTaxiBtn">Taksi Çağır</button>
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button class="btn btn-sec" onclick="window.open('https://uber.com')">Uber</button>
-        <button class="btn btn-sec" onclick="window.open('https://google.com'+(lastGpsCoords||'Istanbul'),'_blank')" data-i18n="mapBtn">Harita</button>
+  <!-- МОДАЛЬНОЕ ОКНО: ВЫБОР ЗВОНКА (АУДИО / ВИДЕО) -->
+  <div id="callChoiceModal" class="modal hidden">
+    <div class="modal-content" style="text-align:center;">
+      <h3 class="gold-text" style="margin-bottom:6px;">⚡ Скоростной звонок (Бесплатно)</h3>
+      <p id="callTargetLabel" style="font-size:13px; color:var(--text-muted); margin-bottom:16px;"></p>
+      <div class="grid-2">
+        <button class="btn" onclick="startCall('audio')">🎙️ Аудиозвонок</button>
+        <button class="btn" onclick="startCall('video')">📹 Видеозвонок</button>
+      </div>
+      <div id="activeCallBox" class="hidden" style="margin-top:14px; padding:12px; background:var(--bg-deep); border-radius:12px; border:1px solid var(--gold);">
+        <p id="callStatusText" style="font-size:13px; color:var(--gold); font-weight:700;"></p>
+        <video id="localVideo" autoplay muted playsinline class="hidden" style="width:100%; border-radius:10px; margin-top:8px; max-height:160px; background:#000;"></video>
+        <video id="remoteVideo" autoplay playsinline class="hidden" style="width:100%; border-radius:10px; margin-top:8px; max-height:160px; background:#000;"></video>
+        <button class="btn" style="background:var(--danger); color:#fff; margin-top:10px; width:100%;" onclick="endCall()">Завершить звонок</button>
+      </div>
+      <button class="btn-dark" style="margin-top:12px; width:100%;" onclick="endCall()">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ИСТОРИИ (ПРОСМОТР И ДОБАВЛЕНИЕ) -->
+  <div id="storyModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-title">
+        <span>📸 Истории (24 часа)</span>
+        <button class="btn-dark" onclick="closeModal('storyModal')">✕</button>
+      </div>
+      <div id="storyViewerBox" class="hidden" style="background:var(--bg-deep); padding:14px; border-radius:12px; border:1px solid var(--gold); margin-bottom:12px;">
+        <div id="storyViewerAuthor" style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:6px;"></div>
+        <div id="storyViewerText" style="font-size:15px; line-height:1.4;"></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <textarea id="newStoryText" rows="2" placeholder="Напишите текст вашей новой истории..."></textarea>
+        <button class="btn" onclick="publishStory()">Опубликовать историю (Бесплатно)</button>
       </div>
     </div>
-    <div id="rides-list"></div>
   </div>
-</div>
 
-<div id="modal-flight" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-flight')">←</button><strong style="color:var(--gold);" data-i18n="sFly">✈️ Uçak Bileti</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px;">
-    <div class="card" style="max-width:100%;">
-      <input type="text" id="fl-from" placeholder="IST / İstanbul" />
-      <input type="text" id="fl-to" placeholder="AYT / ASB / MOW" />
-      <button class="btn" onclick="searchRealFlights('aviasales')" data-i18n="buyFlyBtn">Bilet Ara & Satın Al (Aviasales)</button>
-      <button class="btn btn-sec" onclick="searchRealFlights('skyscanner')">Skyscanner</button>
-      <button class="btn btn-sec" onclick="searchRealFlights('thy')">Turkish Airlines</button>
+  <!-- МОДАЛЬНОЕ ОКНО: СКРЫТЫЙ СЕЙФ (PIN: 1234) -->
+  <div id="vaultModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-title">
+        <span>🔒 Скрытый VIP-сейф</span>
+        <button class="btn-dark" onclick="closeModal('vaultModal')">✕</button>
+      </div>
+      <div id="vaultPinStep">
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Введите PIN-код (по умолчанию: 1234)</p>
+        <input type="password" id="vaultPinInput" maxlength="4" placeholder="PIN" style="text-align:center; font-size:20px; letter-spacing:8px; margin-bottom:10px;" />
+        <button class="btn" style="width:100%;" onclick="unlockVault()">Открыть сейф</button>
+      </div>
+      <div id="vaultContentStep" class="hidden">
+        <textarea id="vaultNotes" rows="5" placeholder="Секретные заметки, пароли, приватные данные..."></textarea>
+        <button class="btn" style="width:100%; margin-top:8px;" onclick="saveVaultNotes()">Сохранить в сейф</button>
+      </div>
     </div>
   </div>
-</div>
 
-<div id="modal-finance" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-finance')">←</button><strong style="color:var(--gold);" data-i18n="sFin">💱 Döviz & Namaz</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px; overflow-y:auto; flex:1;">
-    <div class="card" style="max-width:100%;">
-      <div class="rate-row"><span>🇺🇸 USD / TRY:</span><strong id="r-usd" style="color:var(--gold);">...</strong></div>
-      <div class="rate-row"><span>🇪🇺 EUR / TRY:</span><strong id="r-eur" style="color:var(--gold);">...</strong></div>
-      <div class="rate-row"><span>💵 USDT / TRY:</span><strong id="r-usdt" style="color:var(--green);">...</strong></div>
-      <div class="rate-row"><span>₿ Bitcoin (BTC):</span><strong id="r-btc" style="color:var(--gold);">...</strong></div>
-      <div class="rate-row" style="border:none;"><span>🥇 Altın (XAU):</span><strong id="r-gold" style="color:var(--gold);">...</strong></div>
-    </div>
-    <div class="card" style="max-width:100%;">
-      <select id="namaz-city" onchange="loadNamazTimes()">
-        <option value="Istanbul">İstanbul</option><option value="Ankara">Ankara</option><option value="Izmir">İzmir</option><option value="Bursa">Bursa</option><option value="Ashgabat">Aşgabat</option><option value="Moscow">Moscow</option>
-      </select>
-      <div id="namaz-times-box" style="font-size:14px;">...</div>
+  <!-- МОДАЛЬНОЕ ОКНО: QR СВЯЗКА С ПК -->
+  <div id="qrModal" class="modal hidden">
+    <div class="modal-content" style="text-align:center;">
+      <div class="card-title">
+        <span>📱 Связка с компьютером (QR)</span>
+        <button class="btn-dark" onclick="closeModal('qrModal')">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        Откройте сайт BASWOR на ПК и введите код быстрой синхронизации:
+      </p>
+      <div id="qrSessionCode" style="background:var(--bg-deep); border:2px dashed var(--gold); padding:16px; border-radius:14px; font-size:22px; font-weight:900; color:var(--gold); letter-spacing:3px;">
+        BSW-849201
+      </div>
     </div>
   </div>
-</div>
 
-<div id="modal-mahalle" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-mahalle')">←</button><strong style="color:var(--gold);" data-i18n="sMah">🏘️ Mahalle & İlan</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px; overflow-y:auto; flex:1;">
-    <div class="card" style="max-width:100%;">
-      <input type="text" id="ad-cat" placeholder="Kategori (Kiralık / Eşya / Usta)" />
-      <input type="text" id="ad-title" placeholder="İlan Başlığı" />
-      <input type="text" id="ad-price" placeholder="Fiyat (₺)" />
-      <input type="text" id="ad-district" placeholder="İlçe / Mahalle" />
-      <button class="btn" onclick="postMahalleAd()" data-i18n="postAdBtn">İlan Yayınla</button>
-    </div>
-    <div id="mahalle-ads-list"></div>
-  </div>
-</div>
-
-<div id="modal-food" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-food')">←</button><strong style="color:var(--gold);" data-i18n="sFood">🥙 Yemek</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px; overflow-y:auto; flex:1;">
-    <button class="btn btn-sec" style="margin:0 0 8px; border-color:var(--gold); color:var(--gold);" onclick="detectKonum('food-konum')" data-i18n="gpsBtn">📍 Konumumu Bul</button>
-    <input type="text" id="food-konum" placeholder="Teslimat Adresi / Konum" />
-    <div id="partners-food-list"></div>
-    <div id="orders-list"></div>
-  </div>
-</div>
-
-<div id="modal-beauty" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-beauty')">←</button><strong style="color:var(--gold);" data-i18n="sBeau">💇‍♀️ Güzellik Salonu</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px; overflow-y:auto; flex:1;">
-    <button class="btn" style="margin-bottom:12px;" onclick="closeModal('modal-beauty');openModal('modal-biz')" data-i18n="bizRegBtn">🤝 Salon Kaydı & Sözleşme</button>
-    <div id="partners-beauty-list"></div>
-  </div>
-</div>
-
-<div id="modal-biz" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-biz')">←</button><strong style="color:var(--gold);" data-i18n="bizRegBtn">🤝 İşletme Kaydı & Sözleşme</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px; overflow-y:auto; flex:1;">
-    <div class="card" style="max-width:100%;">
-      <input type="text" id="biz-name" placeholder="İşletme / Salon Adı" />
-   <select id="biz-cat">
-        <option value="Кафе / Ресторан">Restoran / Kafe</option>
-        <option value="Салон красоты">Güzellik Salonu / Kuaför</option>
-        <option value="Услуги / Мастер">Hizmet / Usta / Sürücü</option>
-      </select>
-      <input type="text" id="biz-addr" placeholder="Şehir / İlçe" />
-      <input type="text" id="biz-hours" placeholder="Çalışma Saatleri (09:00 - 23:00)" />
-      <input type="text" id="biz-tax" placeholder="Vergi No / TCKN" />
-      <input type="text" id="biz-iban" placeholder="TR... IBAN" />
-      <label style="display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:10px;">
-        <input type="checkbox" id="biz-agree" style="width:18px; height:18px; margin:0;" />
-        <span data-i18n="agreeTxt">Elektronik İş Ortaklığı Sözleşmesini onaylıyorum</span>
-      </label>
-      <button class="btn" onclick="saveBiz()" data-i18n="saveBizBtn">Sözleşmeyi İmzala ve Kaydet</button>
-    </div>
-    <div class="card" style="max-width:100%;">
-      <input type="text" id="new-item-title" placeholder="Ürün / Hizmet Adı" />
-      <input type="text" id="new-item-price" placeholder="Fiyat (₺)" />
-      <button class="btn btn-sec" onclick="addCatalogItem()">➕ Ekle</button>
-      <div id="biz-catalog-list" style="margin-top:8px; font-size:13px;"></div>
+  <!-- МОДАЛЬНОЕ ОКНО: SUPER ADMIN -->
+  <div id="adminModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-title">
+        <span>👑 Super Admin Панель</span>
+        <button class="btn-dark" onclick="closeModal('adminModal')">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+        Выдать вечный бесплатный VIP друзьям и семье:
+      </p>
+      <input type="email" id="grantVipEmail" placeholder="Email пользователя" style="margin-bottom:8px;" />
+      <button class="btn" style="width:100%;" onclick="grantVip()">Выдать VIP навсегда</button>
+      <div id="adminMsg" style="font-size:12px; color:var(--success); margin-top:8px;"></div>
     </div>
   </div>
-</div>
-<div id="modal-qr-pc" class="sub-modal">
-  <header><button class="icon-btn" onclick="closeModal('modal-qr-pc')">←</button><strong style="color:var(--gold);">QR PC</strong><div style="width:40px;"></div></header>
-  <div style="padding:14px;"><div class="card" style="max-width:100%;"><input type="text" id="qr-input" placeholder="BASWOR-XXXXXX" /><button class="btn" onclick="approveQR()">OK</button></div></div>
-</div>
 
-<script>
-const I18N = {
-  tr: { trial:"👑 VIP • 3 Gün Ücretsiz", namePh:"Adınız", emailPh:"E-posta adresiniz", loginBtn:"E-posta ile Giriş Yap →", qrBtn:"💻 Bilgisayardan Giriş (QR)", searchPh:"🔍 Ara...", fAll:"Tümü", fBiz:"💼 İşletmeler", fVault:"🔐 Gizli (PIN)", eduT:"🎓 Akademi VIP (Lise & Üniversite)", eduCityPh:"Şehir (İstanbul, Ankara...)", eduSchPh:"Üniversite veya Lise adı", eduMajPh:"Bölüm / Sınıf", eduQPh:"Ders konusu veya sınav sorusu...", eduBtn:"AI Profesör ile Başla", docT:"📄 Belge & Dilekçe Asistanı (VIP)", docPh:"Belge detaylarını yazın...", docBtn:"Belge Oluştur", sTaxi:"🚕 Taksi", sTaxiD:"GPS Konum & Hızlı Çağrı", sFly:"✈️ Uçak Bileti", sFlyD:"Uçuş arama ve bilet alma", sFood:"🥙 Yemek", sFoodD:"Restoranlar ve sipariş", sBeau:"💇‍♀️ Güzellik Salonu", sBeauD:"Salon kaydı ve randevu", sMah:"🏘️ Mahalle & İlan", sMahD:"Kiralık, eşya ve ilanlar", sFin:"💱 Döviz & Namaz", sFinD:"USD, USDT, BTC, Altın & Vakit", bizRegBtn:"🤝 İşletme Kaydı & Sözleşme", n1:"Sohbet", n2:"VIP Kanal", n3:"Hizmetler", n4:"İşletme", msgPh:"Mesaj yazın...", gpsBtn:"📍 Konumumu Bul (GPS)", fromPh:"Nereden", toPh:"Nereye", callTaxiBtn:"Taksi Çağır", mapBtn:"Harita", buyFlyBtn:"Bilet Ara & Satın Al", postAdBtn:"İlan Yayınla", agreeTxt:"Sözleşmeyi onaylıyorum", saveBizBtn:"Sözleşmeyi İmzala ve Kaydet" },
-  ru: { trial:"👑 VIP • 3 дня бесплатно", namePh:"Ваше имя", emailPh:"Ваш Email", loginBtn:"Войти по Email →", qrBtn:"💻 Вход на компьютере (QR)", searchPh:"🔍 Поиск...", fAll:"Все", fBiz:"💼 Партнёры", fVault:"🔐 Сейф (PIN)", eduT:"🎓 Akademi VIP (Лицеи и ВУЗы)", eduCityPh:"Город (İstanbul, Ankara...)", eduSchPh:"Название ВУЗа или лицея", eduMajPh:"Факультет / Курс / Класс", eduQPh:"Тема лекции или вопрос к экзамену...", eduBtn:"Спросить ИИ-Профессора", docT:"📄 Помощник по документам (VIP)", docPh:"Опишите детали документа...", docBtn:"Сформировать документ", sTaxi:"🚕 Такси", sTaxiD:"GPS Konum и быстрый вызов", sFly:"✈️ Авиабилеты", sFlyD:"Поиск и покупка билетов", sFood:"🥙 Еда", sFoodD:"Рестораны и статусы заказа", sBeau:"💇‍♀️ Салоны красоты", sBeauD:"Регистрация салона и запись", sMah:"🏘️ Mahalle & İlan", sMahD:"Аренда, вещи и объявления", sFin:"💱 Валюта & Намаз", sFinD:"USD, USDT, BTC, Золото и Vakit", bizRegBtn:"🤝 Регистрация бизнеса и Договор", n1:"Чаты", n2:"VIP Канал", n3:"Сервисы", n4:"Бизнес", msgPh:"Написать сообщение...", gpsBtn:"📍 Найти моё место (GPS Konum)", fromPh:"Откуда", toPh:"Куда", callTaxiBtn:"Вызвать такси", mapBtn:"Карта", buyFlyBtn:"Найти и купить билеты", postAdBtn:"Опубликовать объявление", agreeTxt:"Подписываю договор", saveBizBtn:"Подписать договор и сохранить" },
-  en: { trial:"👑 VIP • 3 Days Free", namePh:"Your Name", emailPh:"Your Email", loginBtn:"Continue with Email →", qrBtn:"💻 Desktop Login (QR)", searchPh:"🔍 Search...", fAll:"All", fBiz:"💼 Partners", fVault:"🔐 Vault (PIN)", eduT:"🎓 Akademi VIP (Schools & Uni)", eduCityPh:"City (Istanbul, Ankara...)", eduSchPh:"University or High School", eduMajPh:"Faculty / Grade / Major", eduQPh:"Lecture topic or exam question...", eduBtn:"Ask AI Professor", docT:"📄 Document Assistant (VIP)", docPh:"Describe document details...", docBtn:"Generate Document", sTaxi:"🚕 Taxi", sTaxiD:"GPS Konum & Fast Ride", sFly:"✈️ Flights", sFlyD:"Search & buy flight tickets", sFood:"🥙 Food", sFoodD:"Restaurants & order tracking", sBeau:"💇‍♀️ Beauty Salons", sBeauD:"Salon registration & booking", sMah:"🏘️ Local Ads", sMahD:"Rentals, items & services", sFin:"💱 Currency & Prayer", sFinD:"USD, USDT, BTC, Gold & Vakit", bizRegBtn:"🤝 Business Registration & Contract", n1:"Chats", n2:"VIP Channel", n3:"Services", n4:"Business", msgPh:"Write a message...", gpsBtn:"📍 Find My Location (GPS)", fromPh:"From", toPh:"To", callTaxiBtn:"Call Taxi", mapBtn:"Map", buyFlyBtn:"Search & Buy Flights", postAdBtn:"Post Ad", agreeTxt:"I accept the partner contract", saveBizBtn:"Sign Contract & Save" }
-};
+  <script>
+    const socket = io({ transports: ['websocket', 'polling'] });
+    const OWNER_EMAILS = ['ferhat@baswor.tr', 'admin@baswor.com'];
+    const FREE_TAXI_MAX = 3;
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:https://google.com' },
+        { urls: 'stun:https://google.com' }
+      ]
+    };
 
-let currentLang = 'tr';
-function setLanguage(lang) {
-  if (!I18N[lang]) lang = 'en';
-  currentLang = lang;
-  localStorage.setItem('baswor_lang', lang);
-  document.documentElement.lang = lang;
-  document.getElementById('lang-sel').value = lang;
-  document.querySelectorAll('[data-i18n]').forEach(el => { if (I18N[lang][el.dataset.i18n]) el.innerText = I18N[lang][el.dataset.i18n]; });
-  document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (I18N[lang][el.dataset.i18nPh]) el.placeholder = I18N[lang][el.dataset.i18nPh]; });
-}
+    let currentUser = JSON.parse(localStorage.getItem('baswor_user') || 'null');
+    let activePeer = null;
+    let localStream = null;
+    let peerConn = null;
 
-const socket = io();
-let currentUser = null;
-let allContacts = new Array();
-let allPartners = new Array();
-let activePeer = null;
-let stickersList = new Array();
-let currentFilter = 'all';
-let vaultUnlocked = false;
-let selfDestructMode = false;
-let lastGpsCoords = '';
+    function isUserVIP() {
+      if (!currentUser) return false;
+      if (currentUser.isOwner) return true;
+      if (localStorage.getItem('vip_forever_' + currentUser.email) === 'true') return true;
+      const trialStart = Number(localStorage.getItem('trial_' + currentUser.email) || 0);
+      if (trialStart > 0 && (Date.now() - trialStart) < 3 * 86400000) return true;
+      return false;
+    }
 
-window.onload = () => {
-  const saved = localStorage.getItem('baswor_lang');
-  const sys = (navigator.language || 'tr').toLowerCase();
-  setLanguage(saved || (sys.startsWith('ru') ? 'ru' : (sys.startsWith('en') ? 'en' : 'tr')));
-  const e = localStorage.getItem('baswor_email'), n = localStorage.getItem('baswor_name');
-  if (e) socket.emit('login_email', { email: e, name: n });
-};
+    function requireVIP(reasonText) {
+      if (isUserVIP()) return true;
+      document.getElementById('vipLockReason').textContent = reasonText || 'Эта функция доступна только в VIP ZÜMRÜT. Активируйте 3 дня бесплатно!';
+      openModal('vipLockModal');
+      return false;
+    }
 
-function loginWithEmail() {
-  const email = document.getElementById('login-email').value.trim(), name = document.getElementById('login-name').value.trim();
-  if (!email) return showToast('Email!');
-  localStorage.setItem('baswor_email', email); localStorage.setItem('baswor_name', name);
-  socket.emit('login_email', { email, name });
-}
-function requestDesktopQR() { socket.emit('request_qr'); }
-socket.on('qr_generated', ({ qrToken }) => { document.getElementById('qr-box').style.display = 'block'; document.getElementById('qr-code-text').innerText = qrToken; });
-socket.on('qr_authorized', ({ email, name }) => { localStorage.setItem('baswor_email', email); localStorage.setItem('baswor_name', name); socket.emit('login_email', { email, name }); });
-function approveQR() { const t = document.getElementById('qr-input').value; if (t) { socket.emit('approve_qr', { qrToken: t }); closeModal('modal-qr-pc'); } }
-socket.on('login_success', ({ user, stickers, contacts, partners, orders, rides, ads }) => {
-  currentUser = user;
-  stickersList = stickers;
-  allContacts = contacts || new Array();
-  allPartners = partners || new Array();
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app-screen').style.display = 'flex';
-  updateUserUI();
-  renderContacts();
-  renderPartners();
-  renderOrders(orders);
-  renderRides(rides);
-  renderAds(ads);
-});
+    function playVipTone() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.22);
+      } catch (e) {}
+    }
 
-socket.on('user_updated', (u) => { currentUser = u; updateUserUI(); renderContacts(); });
-socket.on('contacts_refresh', () => socket.emit('get_contacts'));
-socket.on('contacts_list', ({ contacts, partners }) => {
-  allContacts = contacts || new Array();
-  allPartners = partners || new Array();
-  renderContacts();
-  renderPartners();
-});
+    window.addEventListener('DOMContentLoaded', () => {
+      if (currentUser) {
+        document.getElementById('authScreen').classList.add('hidden');
+        initApp();
+      }
+      renderStories();
+      renderBusinesses();
+      renderMahalle();
+      loadLiveInfo();
+    });
 
-function updateUserUI() {
-  document.getElementById('profile-name').innerText = currentUser.name;
-  document.getElementById('profile-username').innerText = currentUser.username || '';
-  document.getElementById('profile-email').innerText = currentUser.email;
-  const badge = document.getElementById('user-badge');
-  if (currentUser.isVip) { badge.style.display = 'inline-block'; badge.innerText = currentUser.isOwner ? '👑 OWNER VIP' : '👑 VIP'; }
-  if (currentUser.isOwner) document.getElementById('owner-panel').style.display = 'block';
-  const bp = currentUser.bizProfile || {};
-  document.getElementById('biz-name').value = bp.bizName || '';
-  document.getElementById('biz-addr').value = bp.address || '';
-  document.getElementById('biz-hours').value = bp.hours || '';
-  document.getElementById('biz-tax').value = bp.taxNo || '';
-  document.getElementById('biz-iban').value = bp.iban || '';
-  document.getElementById('biz-agree').checked = Boolean(bp.contractSigned);
-  document.getElementById('sticker-drawer').innerHTML = stickersList.map(s => `<div class="d-item" onclick="sendSticker('${s.id}')"><div style="font-size:22px;">${s.emoji}</div>${s.text}</div>`).join('');
-  const cat = bp.catalog || new Array();
-  document.getElementById('biz-catalog-list').innerHTML = cat.map(c => `<div style="padding:5px 0;">📌 <strong>${c.title}</strong> — <span style="color:var(--gold);">${c.price}</span></div>`).join('');
-}
+    function setLang(lang) {
+      localStorage.setItem('baswor_lang', lang);
+    }
 
-function askAkademiAI() {
-  const city = document.getElementById('edu-city').value.trim() || 'İstanbul';
-  const school = document.getElementById('edu-school').value.trim() || 'Üniversite';
-  const major = document.getElementById('edu-major').value.trim() || 'Genel';
-  const question = document.getElementById('edu-question').value.trim();
-  if (!question) return showToast('!');
-  const box = document.getElementById('akademi-answer');
-  box.style.display = 'block';
-  box.innerText = '⏳ ...';
-  socket.emit('ask_akademi_ai', { city, school, major, question });
-}
-socket.on('akademi_reply', ({ answer }) => { const b = document.getElementById('akademi-answer'); b.style.display = 'block'; b.innerText = answer; });
+    function loginUser() {
+      const name = document.getElementById('authName').value.trim() || 'Пользователь';
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      if (!email || !email.includes('@')) return alert('Введите корректный Email');
 
-function askDocAI() {
-  const docType = document.getElementById('doc-type').value;
-  const details = document.getElementById('doc-details').value.trim();
-  if (!details) return showToast('!');
-  const box = document.getElementById('doc-answer');
-  box.style.display = 'block';
-  box.innerText = '⏳ ...';
-  socket.emit('ask_doc_ai', { docType, details });
-}
-socket.on('doc_reply', ({ answer }) => { const b = document.getElementById('doc-answer'); b.style.display = 'block'; b.innerText = answer; });
+      const isOwner = OWNER_EMAILS.includes(email);
+      currentUser = { name, email, isOwner };
+      localStorage.setItem('baswor_user', JSON.stringify(currentUser));
+      document.getElementById('authScreen').classList.add('hidden');
+      initApp();
+    }
 
-function detectKonum(inputId) {
-  if (!navigator.geolocation) return showToast('GPS Error');
-  showToast('📡 GPS...');
-  navigator.geolocation.getCurrentPosition((pos) => {
-    lastGpsCoords = `${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
-    document.getElementById(inputId).value = `GPS Konum (${lastGpsCoords})`;
-    showToast('✅ Konum OK!');
-  }, () => showToast('❌ GPS Permission'));
-}
+    function logoutUser() {
+      localStorage.removeItem('baswor_user');
+      location.reload();
+    }
 
-function callTaxiReal() {
-  const fromAddr = document.getElementById('taxi-from').value.trim();
-  const toAddr = document.getElementById('taxi-to').value.trim();
-  if (!fromAddr) return showToast('Konum!');
-  socket.emit('request_taxi_ride', { fromAddr, toAddr: toAddr || '-', coords: lastGpsCoords });
-}
-socket.on('rides_updated', renderRides);
-function renderRides(rides) {
-  const box = document.getElementById('rides-list');
-  if (!box) return;
-  const list = rides || new Array();
-  box.innerHTML = list.map(r => `<div class="card" style="max-width:100%;"><strong>🚕 ${r.fromAddr} → ${r.toAddr}</strong><p style="font-size:12px;color:var(--mut);margin:4px 0;">${r.passengerName} • <span style="color:var(--gold);">${r.status}</span> ${r.driverName ? '('+r.driverName+')' : ''}</p>${!r.driverEmail ? `<button class="btn" onclick="socket.emit('accept_taxi_ride',{rideId:'${r.id}'})">Kabul Et / Принять</button>` : ''}</div>`).join('');
-}
+    function initApp() {
+      document.getElementById('userEmailLabel').textContent = currentUser.email;
+      socket.emit('register', { email: currentUser.email, name: currentUser.name });
 
-function searchRealFlights(p) {
-  const from = encodeURIComponent(document.getElementById('fl-from').value.trim() || 'IST');
-  const to = encodeURIComponent(document.getElementById('fl-to').value.trim() || 'AYT');
-  if (p === 'aviasales') window.open(`https://aviasales.ru{from}0102${to}1`, '_blank');
-  if (p === 'skyscanner') window.open(`https://skyscanner.com.tr{from}/${to}/`, '_blank');
-  if (p === 'thy') window.open('https://turkishairlines.com', '_blank');
-}
+      if (currentUser.isOwner) {
+        document.getElementById('adminBtn').classList.remove('hidden');
+      }
+      updateVipUI();
+      updateTaxiLimitUI();
+      renderChatList();
+      loadSavedVipCard();
+    }
 
-function openFinanceAndNamaz() { openModal('modal-finance'); loadLiveRates(); loadNamazTimes(); }
-async function loadLiveRates() {
-  try {
-    const fRes = await fetch('https://er-api.com');
-    const fData = await fRes.json();
-    const tryRate = fData.rates.TRY;
-    document.getElementById('r-usd').innerText = tryRate.toFixed(2) + ' ₺';
-    document.getElementById('r-eur').innerText = (tryRate / fData.rates.EUR).toFixed(2) + ' ₺';
-    const cRes = await fetch('https://coingecko.com');
-    const cData = await cRes.json();
-    document.getElementById('r-usdt').innerText = cData.tether.try.toFixed(2) + ' ₺';
-    document.getElementById('r-btc').innerText = '$' + cData.bitcoin.usd.toLocaleString();
-    document.getElementById('r-gold').innerText = '$' + cData['pax-gold'].usd.toLocaleString();
-  } catch (e) {}
-}
-async function loadNamazTimes() {
-  const city = document.getElementById('namaz-city').value;
-  const box = document.getElementById('namaz-times-box');
-  try {
-    const res = await fetch(`https://aladhan.com{city}&country=Turkey&method=13`);
-    const data = await res.json();
-    const t = data.data.timings;
-    box.innerHTML = `<div class="rate-row"><span>İmsak:</span><strong>${t.Fajr}</strong></div><div class="rate-row"><span>Güneş:</span><strong>${t.Sunrise}</strong></div><div class="rate-row"><span>Öğle:</span><strong>${t.Dhuhr}</strong></div><div class="rate-row"><span>İkindi:</span><strong>${t.Asr}</strong></div><div class="rate-row"><span>Akşam:</span><strong>${t.Maghrib}</strong></div><div class="rate-row" style="border:none;"><span>Yatsı:</span><strong>${t.Isha}</strong></div>`;
-  } catch (e) {}
-}
- function postMahalleAd() {
-  const category = document.getElementById('ad-cat').value.trim();
-  const title = document.getElementById('ad-title').value.trim();
-  const price = document.getElementById('ad-price').value.trim();
-  const district = document.getElementById('ad-district').value.trim();
-  if (!title) return;
-  socket.emit('post_mahalle_ad', { category, title, price, district });
-  document.getElementById('ad-title').value = '';
-  document.getElementById('ad-price').value = '';
-}
-socket.on('ads_updated', renderAds);
-function renderAds(ads) {
-  const box = document.getElementById('mahalle-ads-list');
-  if (!box) return;
-  const list = ads || new Array();
-  box.innerHTML = list.map(a => `<div class="card" style="max-width:100%;"><span style="font-size:11px;color:var(--gold);">${a.category} • ${a.district}</span><h4 style="margin:4px 0;">${a.title}</h4><strong style="color:var(--green);">${a.price}</strong><button class="btn btn-sec" onclick="closeModal('modal-mahalle');openChatWith('${a.authorEmail}','${a.authorName}')">${a.authorName}</button></div>`).join('');
-}
+    function updateVipUI() {
+      const badge = document.getElementById('vipBadge');
+      const statusTag = document.getElementById('vipStatusTag');
+      const activateBox = document.getElementById('vipActivateBox');
 
-function renderPartners() {
-  const foodBox = document.getElementById('partners-food-list');
-  const beautyBox = document.getElementById('partners-beauty-list');
-  const foods = allPartners.filter(p => (p.category || '').includes('Кафе'));
-  const salons = allPartners.filter(p => (p.category || '').includes('Салон'));
-  foodBox.innerHTML = foods.map(p => `<div class="card" style="max-width:100%;"><h4 style="color:var(--gold);">${p.bizName}</h4>${p.catalog.map(i => `<div style="display:flex;justify-content:space-between;margin-top:8px;"><span>${i.title} (${i.price})</span><button class="ai-btn" onclick="orderFood('${i.title}','${i.price}','${p.bizName}')">OK</button></div>`).join('')}</div>`).join('');
-  beautyBox.innerHTML = salons.map(p => `<div class="card" style="max-width:100%;"><h4 style="color:var(--gold);">${p.bizName}</h4><p style="font-size:12px;color:var(--mut);">${p.address}</p><button class="btn" style="margin-top:8px;" onclick="closeModal('modal-beauty');openChatWith('${p.email}','${p.bizName}')">Randevu</button></div>`).join('');
-}
+      if (currentUser.isOwner) {
+        badge.className = 'badge-vip';
+        badge.textContent = 'OWNER VIP';
+        statusTag.textContent = 'ВЕЧНЫЙ VIP ВЛАДЕЛЬЦА';
+        activateBox.innerHTML = '<div style="color:var(--success); font-size:13px; font-weight:700;">✅ Активен вечный VIP-доступ Владельца.</div>';
+      } else if (isUserVIP()) {
+        badge.className = 'badge-vip';
+        badge.textContent = 'VIP ACTIVE';
+        statusTag.textContent = 'VIP АКТИВЕН';
+        activateBox.innerHTML = '<div style="color:var(--success); font-size:13px; font-weight:700;">✅ Ваш VIP-доступ активен! Все функции и ИИ-Профессор открыты.</div>';
+      } else {
+        badge.className = 'badge-free';
+        badge.textContent = 'FREE';
+        statusTag.textContent = 'БЕСПЛАТНЫЙ РЕЖИМ';
+      }
+    }
 
-function saveBiz() {
-  if (!document.getElementById('biz-agree').checked) return showToast('!');
-  socket.emit('save_biz_profile', {
-    bizName: document.getElementById('biz-name').value.trim(),
-    category: document.getElementById('biz-cat').value,
-    address: document.getElementById('biz-addr').value.trim(),
-    hours: document.getElementById('biz-hours').value.trim(),
-    taxNo: document.getElementById('biz-tax').value.trim(),
-    iban: document.getElementById('biz-iban').value.trim(),
-    contractSigned: true
-  });
-}
-function addCatalogItem() {
-  const t = document.getElementById('new-item-title').value.trim();
-  const p = document.getElementById('new-item-price').value.trim();
-  if (t && p) {
-    socket.emit('add_catalog_item', { title: t, price: p });
-    document.getElementById('new-item-title').value = '';
-    document.getElementById('new-item-price').value = '';
-  }
-}
-function orderFood(item, price, vendor) {
-  socket.emit('create_food_order', { item, price, vendor, konum: document.getElementById('food-konum').value });
-  showToast('🥙 OK!');
-}
-socket.on('orders_updated', renderOrders);
-function renderOrders(orders) {
-  const b = document.getElementById('orders-list');
-  if (!b) return;
-  const list = orders || new Array();
-  b.innerHTML = list.map(o => `<div class="card" style="max-width:100%;"><strong>${o.vendor}: ${o.item} (${o.price})</strong><div style="font-size:12px;color:var(--gold);margin:4px 0;">${o.status}</div><div style="display:flex;gap:5px;"><button class="ai-btn" onclick="socket.emit('update_order_status',{orderId:'${o.id}',status:'Hazırlanıyor'})">Hazırlanıyor</button><button class="ai-btn" onclick="socket.emit('update_order_status',{orderId:'${o.id}',status:'Yolda 🚚'})">Yolda</button><button class="ai-btn" onclick="socket.emit('update_order_status',{orderId:'${o.id}',status:'Teslim Edildi ✅'})">Teslim</button></div></div>`).join('');
-}
+    function activateFreeTrial() {
+      localStorage.setItem('trial_' + currentUser.email, String(Date.now()));
+      updateVipUI();
+      updateTaxiLimitUI();
+Похоже, что язык письма: английский
+      alert('🎉 Поздравляем! Активирован бесплатный VIP на 3 дня. Все функции открыты!');
+    }
 
-function setFilter(f, el) {
-  currentFilter = f;
-  vaultUnlocked = false;
-  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-  renderContacts();
-}
-function openVault() {
-  const p = prompt('PIN (1234):');
-  if (p === (currentUser.secretPin || '1234')) { vaultUnlocked = true; renderContacts(); }
-}
-function openAddContact() {
-  const t = prompt('Email:');
-  if (t && t.includes('@')) openChatWith(t.trim().toLowerCase(), t.split('@')[0]);
-}
-function renderContacts() {
-  const q = (document.getElementById('chat-search').value || '').toLowerCase();
-  const box = document.getElementById('contacts-list');
-  const hidden = currentUser.hiddenPeers || new Array();
-  const list = allContacts.filter(c => {
-    const h = hidden.includes(c.email);
-    if (vaultUnlocked) return h;
-    if (h) return false;
-    if (currentFilter === 'vip' && !c.isVip) return false;
-    if (currentFilter === 'biz' && (!c.bizProfile || !c.bizProfile.contractSigned)) return false;
-    return !q || c.name.toLowerCase().includes(q) || c.email.includes(q);
-  });
-  box.innerHTML = list.map(c => `<div class="chat-row" onclick="openChatWith('${c.email}','${c.name.replace(/'/g,"")}')"><div class="avatar">${c.name[0].toUpperCase()}${c.online?'<span class="dot-on"></span>':''}</div><div style="flex:1;"><div style="display:flex;justify-content:space-between;"><strong>${c.isOwner?'👑 ':(c.isVip?'💎 ':'')}${c.name}</strong><span style="font-size:11px;color:var(--mut);">${c.lastTime}</span></div><div style="font-size:12px;color:var(--mut);">✓✓ ${c.lastText}</div></div></div>`).join('');
-}
-function openChatWith(email, name) {
-  activePeer = { email, name };
-  document.getElementById('peer-title').innerText = name;
-  document.getElementById('peer-sub').innerText = email;
-  document.getElementById('messages-list').innerHTML = '';
-  openModal('modal-chat');
-  socket.emit('open_private_chat', { peerEmail: email });
-}
-socket.on('private_history', ({ peerEmail, history }) => {
-  if (activePeer && activePeer.email === peerEmail) {
-    const l = document.getElementById('messages-list');
-    l.innerHTML = '';
-    history.forEach(appendPrivateMsg);
-  }
-});
-socket.on('new_private_msg', (m) => {
-  if (activePeer && (m.fromEmail === activePeer.email || m.toEmail === activePeer.email)) appendPrivateMsg(m);
-});
-socket.on('delete_msg', ({ msgId }) => {
-  const el = document.getElementById('msg-' + msgId);
-  if (el) el.remove();
-});
-function appendPrivateMsg(m) {
-  const l = document.getElementById('messages-list');
-  const d = document.createElement('div');
-  d.id = 'msg-' + m.id;
-  d.className = 'msg' + (m.fromEmail === currentUser.email ? ' mine' : '');
-  d.innerHTML = (m.type === 'sticker' && m.sticker ? `<div style="font-size:36px;text-align:center;">${m.sticker.emoji}<div style="font-size:11px;color:#d4af37;">${m.sticker.text}</div></div>` : `<div>${m.text}</div>`) + `<div style="font-size:10px;color:var(--mut);text-align:right;">${m.time} ✓✓</div>`;
-  l.appendChild(d);
-  l.scrollTop = l.scrollHeight;
-}
-function sendPrivate() {
-  const i = document.getElementById('msg-input');
-  if (i.value.trim() && activePeer) {
-    socket.emit('send_private_msg', { toEmail: activePeer.email, type: 'text', text: i.value.trim(), selfDestruct: selfDestructMode });
-    i.value = '';
-  }
-}
-function sendSticker(id) {
-  const s = stickersList.find(x => x.id === id);
-  if (s && activePeer) socket.emit('send_private_msg', { toEmail: activePeer.email, type: 'sticker', sticker: s });
-  document.getElementById('sticker-drawer').style.display = 'none';
-}
-function toggleDrawer(id) {
-  const e = document.getElementById(id);
-  e.style.display = e.style.display === 'grid' ? 'none' : 'grid';
-}
-function toggleSelfDestruct() {
-  selfDestructMode = !selfDestructMode;
-  showToast(selfDestructMode ? '⏱ 15s ON' : '⏱ OFF');
-}
-function hideCurrentPeer() {
-  if (activePeer) {
-    socket.emit('toggle_hide_chat', { peerEmail: activePeer.email });
-    closeModal('modal-chat');
-  }
-}
-function grantVip() {
-  const e = document.getElementById('vip-target-email').value;
-  if (e) socket.emit('admin_toggle_vip', { targetEmail: e });
-  document.getElementById('vip-target-email').value = '';
-}
-function switchTab(id, btn) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  btn.classList.add('active');
-}
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-function showToast(text) {
-  const t = document.getElementById('toast');
-  t.innerText = text;
-  t.style.display = 'block';
-  setTimeout(() => t.style.display = 'none', 2800);
-}
-socket.on('system_toast', showToast);
-</script>
+    function switchTab(tab) {
+      ['chats', 'services', 'business', 'vip'].forEach(t => {
+        document.getElementById('tab_' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav_' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'services') {
+        renderBusinesses();
+        renderMahalle();
+        updateTaxiLimitUI();
+      }
+    }
+
+    function switchService(srv) {
+      ['taxi', 'food', 'mahalle', 'beauty', 'flights', 'live'].forEach(s => {
+        document.getElementById('srv_' + s).classList.toggle('hidden', s !== srv);
+        document.getElementById('tile_' + s).classList.toggle('active', s === srv);
+      });
+    }
+
+    function switchVipTool(tool) {
+      ['study', 'dilekce', 'card', 'ai'].forEach(v => {
+        document.getElementById('vip_' + v).classList.toggle('hidden', v !== tool);
+        document.getElementById('vtile_' + v).classList.toggle('active', v === tool);
+      });
+    }
+
+    // --- ИСТОРИИ (БЕСПЛАТНО) ---
+    function getStories() {
+      const all = JSON.parse(localStorage.getItem('baswor_stories') || '[]');
+      const fresh = all.filter(s => Date.now() - s.time < 86400000);
+      localStorage.setItem('baswor_stories', JSON.stringify(fresh));
+      return fresh;
+    }
+
+    function renderStories() {
+      const bar = document.getElementById('storiesBar');
+      const stories = getStories();
+      let html = `
+        <div class="story-item" onclick="openStoryAdd()">
+          <div class="story-ring"><div class="story-avatar">+</div></div>
+          <span class="story-name">Добавить</span>
+        </div>`;
+      stories.forEach((s, idx) => {
+        html += `
+          <div class="story-item" onclick="viewStory(${idx})">
+            <div class="story-ring"><div class="story-avatar">${s.author.charAt(0).toUpperCase()}</div></div>
+            <span class="story-name">${s.author}</span>
+          </div>`;
+      });
+      bar.innerHTML = html;
+    }
+
+    function openStoryAdd() {
+      document.getElementById('storyViewerBox').classList.add('hidden');
+      openModal('storyModal');
+    }
+
+    function viewStory(idx) {
+      const s = getStories()[idx];
+      if (!s) return;
+      document.getElementById('storyViewerAuthor').textContent = '📸 История от: ' + s.author;
+      document.getElementById('storyViewerText').textContent = s.text;
+      document.getElementById('storyViewerBox').classList.remove('hidden');
+      openModal('storyModal');
+    }
+
+    function publishStory() {
+      const text = document.getElementById('newStoryText').value.trim();
+      if (!text) return;
+      const stories = getStories();
+      stories.unshift({ author: currentUser ? currentUser.name : 'Гость', text, time: Date.now() });
+      localStorage.setItem('baswor_stories', JSON.stringify(stories));
+      document.getElementById('newStoryText').value = '';
+      closeModal('storyModal');
+      renderStories();
+    }
+
+    // --- ЧАТЫ 1-НА-1 И СКОРОСТНЫЕ ЗВОНКИ (БЕСПЛАТНО) ---
+    function getContacts() {
+      return JSON.parse(localStorage.getItem('baswor_contacts_' + currentUser.email) || '[]');
+    }
+
+    function saveContact(email) {
+      const list = getContacts();
+      if (!list.includes(email)) {
+        list.unshift(email);
+        localStorage.setItem('baswor_contacts_' + currentUser.email, JSON.stringify(list));
+      }
+    }
+
+    function renderChatList() {
+      const container = document.getElementById('chatsContainer');
+      const list = getContacts();
+      if (!list.length) {
+        container.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">Введите Email собеседника выше для бесплатной переписки или звонка.</p>';
+        return;
+      }
+      container.innerHTML = list.map(email => `
+        <div class="chat-list-item" onclick="openChat('${email}')">
+          <div>
+            <div style="font-weight:700; font-size:14px;">${email}</div>
+            <div style="font-size:11px; color:var(--text-muted);">Чат, аудио- и видеозвонки бесплатно</div>
+          </div>
+          <span class="gold-text">💬 ⚡📞</span>
+        </div>
+      `).join('');
+    }
+
+    function startChat() {
+      const target = document.getElementById('targetEmail').value.trim().toLowerCase();
+      if (!target || !target.includes('@')) return alert('Введите Email собеседника');
+      saveContact(target);
+      document.getElementById('targetEmail').value = '';
+      renderChatList();
+      openChat(target);
+    }
+
+    function openChat(email) {
+      activePeer = email;
+      document.getElementById('chatPeerTitle').textContent = email;
+      document.getElementById('chatListView').classList.add('hidden');
+      document.getElementById('chatRoomView').classList.remove('hidden');
+      renderMessages();
+    }
+
+    function closeChat() {
+      activePeer = null;
+      document.getElementById('chatRoomView').classList.add('hidden');
+      document.getElementById('chatListView').classList.remove('hidden');
+    }
+
+    function getChatKey(peer) {
+      return 'baswor_msgs_' + [currentUser.email, peer].sort().join('_');
+    }
+
+    function renderMessages() {
+      if (!activePeer) return;
+      const box = document.getElementById('messagesBox');
+      const msgs = JSON.parse(localStorage.getItem(getChatKey(activePeer)) || '[]');
+      box.innerHTML = msgs.map(m => `
+        <div class="msg ${m.from === currentUser.email ? 'me' : 'them'}">
+          <div>${m.text}</div>
+          <div class="msg-meta">${m.time} ${m.ephemeral ? '⏱ 15с' : ''}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage(stickerText) {
+      const input = document.getElementById('msgInput');
+      const text = stickerText || input.value.trim();
+      if (!text || !activePeer) return;
+      const ephemeral = document.getElementById('autoDeleteToggle').checked;
+      const msgObj = {
+        id: Date.now(),
+        from: currentUser.email,
+        to: activePeer,
+        text,
+        ephemeral,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      const key = getChatKey(activePeer);
+      const msgs = JSON.parse(localStorage.getItem(key) || '[]');
+      msgs.push(msgObj);
+      localStorage.setItem(key, JSON.stringify(msgs));
+      socket.emit('private_message', msgObj);
+      if (!stickerText) input.value = '';
+      renderMessages();
+
+      if (ephemeral) {
+        setTimeout(() => {
+          const updated = JSON.parse(localStorage.getItem(key) || '[]').filter(x => x.id !== msgObj.id);
+          localStorage.setItem(key, JSON.stringify(updated));
+          renderMessages();
+        }, 15000);
+      }
+    }
+
+    function sendVipSticker(sticker) {
+      playVipTone();
+      sendMessage(sticker);
+    }
+
+    socket.on('private_message', (msg) => {
+      if (msg.to === currentUser?.email) {
+        saveContact(msg.from);
+        renderChatList();
+        const key = getChatKey(msg.from);
+        const msgs = JSON.parse(localStorage.getItem(key) || '[]');
+        msgs.push(msg);
+        localStorage.setItem(key, JSON.stringify(msgs));
+        if (activePeer === msg.from) renderMessages();
+      }
+    });
+
+    // Скоростной WebRTC аудио/видеозвонок
+    function openCallChoice() {
+      document.getElementById('callTargetLabel').textContent = 'Собеседник: ' + (activePeer || '');
+      document.getElementById('activeCallBox').classList.add('hidden');
+      openModal('callChoiceModal');
+    }
+
+    async function startCall(mode) {
+      document.getElementById('activeCallBox').classList.remove('hidden');
+      const status = document.getElementById('callStatusText');
+      const localVid = document.getElementById('localVideo');
+      status.textContent = mode === 'video' ? '⚡ Скоростной видеозвонок...' : '⚡ Скоростной аудиозвонок...';
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: mode === 'video' ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } } : false
+        });
+        if (mode === 'video') {
+          localVid.srcObject = localStream;
+          localVid.classList.remove('hidden');
+        } else {
+          localVid.classList.add('hidden');
+        }
+
+        peerConn = new RTCPeerConnection(RTC_CONFIG);
+        localStream.getTracks().forEach(track => peerConn.addTrack(track, localStream));
+        peerConn.onicecandidate = (e) => {
+          if (e.candidate && activePeer) {
+            socket.emit('webrtc_signal', { to: activePeer, from: currentUser.email, candidate: e.candidate });
+          }
+        };
+        const offer = await peerConn.createOffer();
+        await peerConn.setLocalDescription(offer);
+        socket.emit('webrtc_signal', { to: activePeer, from: currentUser.email, offer, mode });
+        status.textContent = (mode === 'video' ? '📹 Видеозвонок активен' : '🎙️ Аудиозвонок активен') + ' (HD связь)';
+      } catch (e) {
+        status.textContent = (mode === 'video' ? '📹 Видеозвонок' : '🎙️ Аудиозвонок') + ' (голосовой канал готов)';
+      }
+    }
+
+    function endCall() {
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      if (peerConn) {
+        peerConn.close();
+        peerConn = null;
+      }
+      document.getElementById('localVideo').classList.add('hidden');
+      document.getElementById('activeCallBox').classList.add('hidden');
+      closeModal('callChoiceModal');
+    }
+
+    // --- СЕРВИСЫ (3 БЕСПЛАТНЫХ ТАКСИ + ТОЛЬКО ПРОСМОТР ОСТАЛЬНОГО БЕЗ VIP) ---
+    function getTaxiUsedCount() {
+      return Number(localStorage.getItem('taxi_used_' + currentUser?.email) || 0);
+    }
+
+    function updateTaxiLimitUI() {
+      const tag = document.getElementById('taxiFreeCountTag');
+      if (!tag) return;
+  if (isUserVIP()) {
+        tag.textContent = 'VIP: Безлимит';
+        tag.className = 'badge-vip';
+      } else {
+        const left = Math.max(0, FREE_TAXI_MAX - getTaxiUsedCount());
+        tag.textContent = `Бесплатно: ${left} из ${FREE_TAXI_MAX}`;
+        tag.className = 'badge-free';
+      }
+    }
+
+    function getGPSLocation() {
+      const fromInput = document.getElementById('taxiFrom');
+      if (!navigator.geolocation) return alert('GPS не поддерживается');
+      fromInput.value = 'Определяем GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { fromInput.value = `GPS: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`; },
+        () => { fromInput.value = 'Стамбул (текущая геопозиция)'; }
+      );
+    }
+
+    function orderTaxi() {
+      const used = getTaxiUsedCount();
+      if (!isUserVIP() && used >= FREE_TAXI_MAX) {
+        return requireVIP('Вы использовали все 3 бесплатных вызова такси! Дальнейшие заказы такси доступны в VIP ZÜMRÜT (3 дня бесплатно).');
+      }
+
+      const from = document.getElementById('taxiFrom').value.trim();
+      const to = document.getElementById('taxiTo').value.trim();
+      if (!from || !to) return alert('Укажите адрес подачи и назначения');
+
+      if (!isUserVIP()) {
+        localStorage.setItem('taxi_used_' + currentUser.email, String(used + 1));
+        updateTaxiLimitUI();
+      }
+
+      const orders = JSON.parse(localStorage.getItem('baswor_taxi_orders') || '[]');
+      orders.unshift({ id: Date.now(), from, to, status: 'Заказ принят, поиск машины' });
+      localStorage.setItem('baswor_taxi_orders', JSON.stringify(orders));
+      renderTaxiOrders();
+    }
+
+    function renderTaxiOrders() {
+      const orders = JSON.parse(localStorage.getItem('baswor_taxi_orders') || '[]');
+      document.getElementById('taxiOrdersList').innerHTML = orders.map(o => `
+        <div style="background:var(--bg-deep); border:1px solid var(--gold-dim); border-radius:10px; padding:9px; margin-bottom:6px; font-size:12px;">
+          <b>🚕 ${o.from} → ${o.to}</b><br>
+          <span style="color:var(--gold);">Статус: ${o.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function openExternalMap() {
+      const to = encodeURIComponent(document.getElementById('taxiTo').value || 'Istanbul');
+      window.open(`https://google.com{to}`, '_blank');
+    }
+
+    function openExternalVIP(url, featureName) {
+      if (!requireVIP(`Переход к заказу / покупке (${featureName}) доступен только в VIP. В бесплатном режиме открыт только просмотр.`)) return;
+      window.open(url, '_blank');
+    }
+
+    function previewFlights() {
+      const from = document.getElementById('flightFrom').value.trim() || 'IST (Стамбул)';
+      const to = document.getElementById('flightTo').value.trim() || 'ASB (Ашхабад)';
+      const date = document.getElementById('flightDate').value || 'Ближайшие рейсы';
+      const box = document.getElementById('flightPreviewBox');
+      box.classList.remove('hidden');
+      box.innerHTML = `<b>✈️ Просмотр направления: ${from} → ${to} (${date})</b><br>Доступны прямые и стыковочные рейсы Türkmenhowaýollary и Turkish Airlines. Для перехода к бронированию и покупке билета активируйте VIP.`;
+    }
+
+    function postMahalle() {
+      if (!requireVIP('Публикация объявлений и заказ услуг в Mahalle доступны в VIP. Бесплатно доступен только просмотр ленты.')) return;
+      const title = document.getElementById('mahalleTitle').value.trim();
+      const desc = document.getElementById('mahalleDesc').value.trim();
+      if (!title) return;
+      const list = JSON.parse(localStorage.getItem('baswor_mahalle') || '[]');
+      list.unshift({ title, desc, author: currentUser.name, date: new Date().toLocaleDateString() });
+      localStorage.setItem('baswor_mahalle', JSON.stringify(list));
+      document.getElementById('mahalleTitle').value = '';
+      document.getElementById('mahalleDesc').value = '';
+      renderMahalle();
+    }
+
+    function renderMahalle() {
+      const list = JSON.parse(localStorage.getItem('baswor_mahalle') || '[]');
+      const box = document.getElementById('mahalleList');
+      if (!list.length) {
+        box.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">Лента района пуста (режим просмотра).</p>';
+        return;
+      }
+      box.innerHTML = list.map(i => `
+        <div style="background:var(--bg-deep); border:1px solid var(--gold-dim); border-radius:10px; padding:10px; margin-bottom:8px;">
+          <div style="font-weight:700; color:var(--gold); font-size:13px;">${i.title}</div>
+          <div style="font-size:12px; margin:4px 0;">${i.desc}</div>
+          <div style="font-size:10px; color:var(--text-muted);">${i.author} • ${i.date}</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadLiveInfo() {
+      const box = document.getElementById('liveInfoBox');
+      try {
+        const res = await fetch('/api/live-info');
+        const data = await res.json();
+        box.innerHTML = `
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>💵 USD: <b>${data.rates?.USD || '35.40'} TL</b></div>
+            <div>💶 EUR: <b>${data.rates?.EUR || '38.20'} TL</b></div>
+            <div>🪙 USDT: <b>${data.rates?.USDT || '35.45'} TL</b></div>
+            <div>🥇 Золото: <b>${data.rates?.GOLD || '3050'} TL</b></div>
+          </div>
+          <div style="border-top:1px solid var(--gold-dim); padding-top:8px;">
+            🕌 <b>Намаз (Стамбул):</b> Фаджр ${data.prayer?.Fajr || '06:48'} • Зухр ${data.prayer?.Dhuhr || '13:15'} • Аср ${data.prayer?.Asr || '15:42'} • Магриб ${data.prayer?.Maghrib || '18:02'} • Иша ${data.prayer?.Isha || '19:26'}
+          </div>
+        `;
+      } catch (e) {
+        box.textContent = 'Курсы и время намаза обновляются...';
+      }
+    }
+
+    // --- БИЗНЕС ---
+    function registerBusiness() {
+      const category = document.getElementById('bizCategory').value;
+      const name = document.getElementById('bizName').value.trim();
+      const district = document.getElementById('bizDistrict').value.trim();
+      const phone = document.getElementById('bizPhone').value.trim();
+      const catalog = document.getElementById('bizCatalog').value.trim();
+      const agreed = document.getElementById('bizContract').checked;
+
+      if (!name || !phone) return alert('Укажите название заведения и телефон');
+      if (!agreed) return alert('Необходимо принять электронный договор партнёра');
+
+      const list = JSON.parse(localStorage.getItem('baswor_businesses') || '[]');
+      list.unshift({ id: Date.now(), category, name, district, phone, catalog, owner: currentUser.email });
+      localStorage.setItem('baswor_businesses', JSON.stringify(list));
+
+      document.getElementById('bizName').value = '';
+      document.getElementById('bizCatalog').value = '';
+      renderBusinesses();
+      alert('✅ Договор подписан! Ваше заведение опубликовано.');
+    }
+
+    function contactPartnerVIP(phone, name) {
+      if (!requireVIP(`Оформление заказа и запись в «${name}» доступны только в VIP. В бесплатном режиме доступен только просмотр каталога и цен.`)) return;
+      window.location.href = `tel:${phone}`;
+    }
+
+    function renderBusinesses() {
+      const list = JSON.parse(localStorage.getItem('baswor_businesses') || '[]');
+      const foodList = list.filter(b => b.category === 'food');
+      const beautyList = list.filter(b => b.category === 'beauty');
+
+      const renderCard = (b) => `
+        <div style="background:var(--bg-deep); border:1px solid var(--gold-dim); border-radius:12px; padding:10px; margin-bottom:8px;">
+          <div style="font-weight:700; color:var(--gold);">${b.name} <span style="font-size:11px; color:var(--text-muted);">(${b.district})</span></div>
+          <div style="font-size:12px; margin:4px 0; white-space:pre-line;">${b.catalog || 'Каталог уточняется'}</div>
+          <button class="btn-outline" style="margin-top:4px;" onclick="contactPartnerVIP('${b.phone}', '${b.name}')">📞 Заказать / Записаться 🔒</button>
+        </div>
+      `;
+
+      document.getElementById('foodPartnersList').innerHTML = foodList.length
+        ? foodList.map(renderCard).join('')
+        : '<p style="font-size:12px; color:var(--text-muted);">Зарегистрированных кафе пока нет (режим просмотра).</p>';
+
+      document.getElementById('beautyPartnersList').innerHTML = beautyList.length
+        ? beautyList.map(renderCard).join('')
+        : '<p style="font-size:12px; color:var(--text-muted);">Зарегистрированных салонов красоты пока нет (режим просмотра).</p>';
+
+      document.getElementById('myBusinessesList').innerHTML = list.length
+        ? list.map(renderCard).join('')
+        : '<p style="font-size:12px; color:var(--text-muted);">Список партнёров пуст.</p>';
+    }
+
+    // --- VIP-КАНАЛ ---
+    function submitStudyApplication() {
+      if (!requireVIP('Подача анкеты-заявки на поступление в ВУЗ или лицей Стамбула доступна только в VIP ZÜMRÜT! Бесплатно доступен только просмотр программ.')) return;
+      const level = document.getElementById('studyLevel').value;
+      const inst = document.getElementById('studyInstitution').value.trim();
+      const fac = document.getElementById('studyFaculty').value.trim();
+      const student = document.getElementById('studyStudentName').value.trim();
+      if (!inst || !student) return alert('Укажите ВУЗ/лицей и ФИО абитуриента');
+
+      const out = document.getElementById('studyOut');
+      out.classList.remove('hidden');
+      out.textContent = `✅ VIP-АНКЕТА ПРИНЯТА:\n• Уровень: ${level}\n• Заведение: ${inst}\n• Направление: ${fac || 'Не указано'}\n• Абитуриент: ${student}`;
+    }
+
+    async function askStudyAI() {
+      if (!requireVIP('Вопросы ИИ-Профессору, подготовка к экзаменам и получение ответов доступны только в VIP ZÜMRÜT!')) return;
+      const level = document.getElementById('studyLevel').value;
+   const inst = document.getElementById('studyInstitution').value.trim() || 'Университеты Стамбула';
+      const fac = document.getElementById('studyFaculty').value.trim() || 'Экзамены YÖS / TÖMER / ИИ';
+      const out = document.getElementById('studyOut');
+      out.classList.remove('hidden');
+      out.textContent = '⏳ ИИ-Профессор готовит материалы и ответы к экзамену...';
+      out.textContent = await callServerAI(`Помоги подготовиться к поступлению и экзаменам в Турции: ${level}, ${inst}, ${fac}. Дай план подготовки, примеры вопросов и ответов.`);
+    }
+
+    async function generateDilekce() {
+      if (!requireVIP('Генератор официальных заявлений Dilekçe доступен только в VIP ZÜMRÜT!')) return;
+      const type = document.getElementById('dilekceType').value;
+      const details = document.getElementById('dilekceDetails').value.trim();
+      if (!details) return alert('Опишите суть заявления');
+      const out = document.getElementById('dilekceOut');
+      out.classList.remove('hidden');
+      out.textContent = '⏳ Составляем официальный турецкий документ...';
+      out.textContent = await callServerAI(`Составь официальное заявление Dilekçe (${type}): ${details}`);
+    }
+
+    async function askGeneralAI() {
+      if (!requireVIP('ИИ-Профессор и решение экзаменационных заданий доступны только в VIP ZÜMRÜT!')) return;
+      const prompt = document.getElementById('aiPrompt').value.trim();
+      if (!prompt) return;
+      const out = document.getElementById('aiOut');
+      out.classList.remove('hidden');
+      out.textContent = '⏳ ИИ-Профессор готовит ответ...';
+      out.textContent = await callServerAI(prompt);
+    }
+
+    async function callServerAI(prompt) {
+      try {
+        const res = await fetch('/api/vip-ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, email: currentUser.email })
+        });
+        const data = await res.json();
+        return data.reply || 'Ответ получен.';
+      } catch (e) {
+        return 'Ошибка связи с сервером ИИ.';
+      }
+    }
+
+    function saveVipCard() {
+      if (!requireVIP('Создание цифровой VIP-визитки доступно только в VIP ZÜMRÜT!')) return;
+      const card = {
+        name: document.getElementById('vcName').value.trim() || currentUser.name,
+        role: document.getElementById('vcRole').value.trim() || 'VIP Партнёр BASWOR',
+        phone: document.getElementById('vcPhone').value.trim(),
+        city: document.getElementById('vcCity').value.trim() || 'İstanbul'
+      };
+      localStorage.setItem('baswor_vipcard_' + currentUser.email, JSON.stringify(card));
+      loadSavedVipCard();
+    }
+
+    function loadSavedVipCard() {
+      const raw = localStorage.getItem('baswor_vipcard_' + currentUser.email);
+      if (!raw) return;
+      const c = JSON.parse(raw);
+      const box = document.getElementById('vipCardPreview');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="gold-text" style="font-weight:800; font-size:16px;">💎 ${c.name}</span>
+          <span class="badge-vip">VIP CARD</span>
+        </div>
+        <div style="font-size:13px; color:var(--text-main); margin-top:6px;">${c.role}</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">📍 ${c.city} | 📞 ${c.phone}</div>
+      `;
+    }
+
+    // --- СЕЙФ (VIP), QR И SUPER ADMIN ---
+    function openModal(id) {
+      if (id === 'qrModal') {
+        document.getElementById('qrSessionCode').textContent = 'BSW-' + Math.floor(100000 + Math.random() * 900000);
+      }
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openVaultPrompt() {
+      if (!requireVIP('Скрытый сейф под PIN-кодом (1234) доступен только в VIP ZÜMRÜT!')) return;
+      document.getElementById('vaultPinStep').classList.remove('hidden');
+      document.getElementById('vaultContentStep').classList.add('hidden');
+      document.getElementById('vaultPinInput').value = '';
+      openModal('vaultModal');
+    }
+
+    function unlockVault() {
+      if (document.getElementById('vaultPinInput').value !== '1234') return alert('Неверный PIN-код');
+      document.getElementById('vaultPinStep').classList.add('hidden');
+      document.getElementById('vaultContentStep').classList.remove('hidden');
+      document.getElementById('vaultNotes').value = localStorage.getItem('baswor_vault_' + currentUser.email) || '';
+    }
+
+    function saveVaultNotes() {
+      localStorage.setItem('baswor_vault_' + currentUser.email, document.getElementById('vaultNotes').value);
+      alert('🔒 Сохранено в сейф');
+      closeModal('vaultModal');
+    }
+
+    function grantVip() {
+      const target = document.getElementById('grantVipEmail').value.trim().toLowerCase();
+      if (!target) return;
+      localStorage.setItem('vip_forever_' + target, 'true');
+      document.getElementById('adminMsg').textContent = `✅ Пользователю ${target} выдан вечный VIP-доступ!`;
+    }
+  </script>
 </body>
 </html>
 
- 
+
+
+
